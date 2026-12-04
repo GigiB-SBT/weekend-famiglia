@@ -592,5 +592,38 @@
       "origin": "agenda",
       "approxPosition": false
     }
+  },
+  {
+    "slug": "ag-2026-12-20-viaggio-nel-mondo-dei-colori",
+    "title": "Viaggio nel mondo dei colori",
+    "category": "laboratorio",
+    "audience": "famiglie",
+    "description": "laboratorio da 4 a 6 anni",
+    "minAge": 4,
+    "maxAge": 6,
+    "multiAgeNote": "",
+    "setting": "indoor",
+    "weatherFit": "rain_ok",
+    "costBand": "low",
+    "priceNote": "costo da verificare",
+    "durationMin": null,
+    "bookingRequired": null,
+    "address": "via della Beverara 123 - 40129 Bologna",
+    "zone": "Navile",
+    "lat": 44.521721,
+    "lng": 11.334559,
+    "openingNote": "",
+    "sourceUrl": "https://culturabologna.it/events/577561",
+    "status": "da_verificare",
+    "isDemo": false,
+    "event": {
+      "date": "2026-12-20",
+      "endDate": null,
+      "startTime": null,
+      "endTime": null,
+      "organizer": "Agenda Cultura · Comune di Bologna",
+      "origin": "agenda",
+      "approxPosition": false
+    }
   }
 ]
