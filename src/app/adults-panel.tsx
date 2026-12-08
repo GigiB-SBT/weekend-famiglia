@@ -36,12 +36,25 @@ function addDays(iso: string, n: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const spanDays = (a: Activity) =>
+  a.event?.endDate ? (Date.parse(a.event.endDate) - Date.parse(a.event.date)) / 86400000 : 0;
+const sortKey = (a: Activity, from: string) => {
+  const ongoing = a.event!.date < from;
+  return `${ongoing ? from : a.event!.date}|${ongoing ? 1 : 0}|${a.event!.startTime ?? "99"}`;
+};
+
 export function AdultsPanel({
   items,
   area,
   weather,
   today,
+  updatedAt,
+  seasonal = [],
 }: {
+  /** Seasonal places of the catalogue open this month (ice rinks, Christmas markets…). */
+  seasonal?: Activity[];
+  /** When the weekly/daily event list was produced (ISO), for the freshness line. */
+  updatedAt?: string | null;
   /** Adult events + events for everyone (sagre, feste). */
   items: Activity[];
   area: AreaId;
@@ -69,6 +82,8 @@ export function AdultsPanel({
     if (!range) return [];
     return items
       .filter((a) => a.event && a.event.date <= range[1] && (a.event.endDate ?? a.event.date) >= range[0])
+      // Season-long listings ("all shows until May") are not news for this weekend.
+      .filter((a) => spanDays(a) <= 21)
       .filter((a) => {
         if (a.lat == null || a.lng == null) return zoneSel === "all";
         const nearest = AREA_IDS.reduce((b, id) =>
@@ -79,7 +94,8 @@ export function AdultsPanel({
       })
       .filter((a) => kinds.length === 0 || kinds.includes(KIND_OF[a.category] ?? "cultura"))
       .filter((a) => !onlySaved || saved.includes(a.slug))
-      .sort((a, b) => (a.event!.date + (a.event!.startTime ?? "99")).localeCompare(b.event!.date + (b.event!.startTime ?? "99")));
+      // Per day: events starting that day first, then those already running.
+      .sort((a, b) => sortKey(a, range[0]).localeCompare(sortKey(b, range[0])));
   }, [items, range, area, zoneSel, maxKm, kinds, onlySaved, saved]);
 
   function toggleKind(k: KindId) {
@@ -92,6 +108,14 @@ export function AdultsPanel({
       return next;
     });
   }
+
+  // Seasonal catalogue places of this area, open this month.
+  const month = today ? Number(today.slice(5, 7)) : 0;
+  const seasonalHere = seasonal.filter(
+    (a) => a.seasonMonths?.includes(month) && a.lat != null && a.lng != null &&
+      AREA_IDS.reduce((b, id) => (haversineKm(a.lat!, a.lng!, AREAS[id].lat, AREAS[id].lng) < haversineKm(a.lat!, a.lng!, AREAS[b].lat, AREAS[b].lng) ? id : b)) === area &&
+      (kinds.length === 0 || kinds.includes(KIND_OF[a.category] ?? "fuori")),
+  );
 
   // Group by day for scanning.
   const byDay = new Map<string, Activity[]>();
@@ -107,7 +131,10 @@ export function AdultsPanel({
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-lg font-extrabold">Per voi adulti</h2>
-          <span className="text-xs text-ink-2">{AREAS[area].label}</span>
+          <span className="text-xs text-ink-2">
+            {AREAS[area].label}
+            {updatedAt ? `, eventi aggiornati ${new Date(updatedAt).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}` : ""}
+          </span>
         </div>
         <div role="group" aria-label="Tipo" className="flex flex-wrap gap-1.5">
           {KINDS.map((k) => {
@@ -161,13 +188,30 @@ export function AdultsPanel({
         </label>
       </section>
 
+      {seasonalHere.length > 0 && !onlySaved && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-extrabold">Di stagione</h3>
+          <ul className="flex flex-col gap-2">
+            {seasonalHere.map((a) => (
+              <li key={a.slug} className="rounded-2xl border border-line bg-surface p-3">
+                <p className="font-semibold leading-snug">
+                  {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">{a.title}</a> : a.title}
+                </p>
+                <p className="text-xs text-ink-2">{a.address}</p>
+                {a.openingNote && <p className="mt-1 text-xs text-ink-2">{a.openingNote}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {!range ? (
         <p className="text-sm text-ink-2">Carico…</p>
       ) : list.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink-2">
           {onlyFeste
             ? "Per ora ci sono solo sagre e feste: concerti, serate e mostre arrivano con il prossimo «Eventi settimanali»."
-            : "Nessun evento con questi filtri. Prova «Prossimi 15 giorni», un altro tipo o tutta l'area. Gli eventi si aggiornano ogni mercoledì."}
+            : "Nessun evento con questi filtri. Prova «Prossimi 15 giorni», un altro tipo o tutta l'area. Gli eventi si aggiornano ogni mattina."}
         </p>
       ) : (
         [...byDay.entries()].map(([day, evs]) => (

@@ -43,6 +43,8 @@ import { liveAdults } from "@/lib/events/live-agenda";
 import { CURRENT_BUILD, checkUpdate, isNativeApp, type UpdateInfo } from "@/lib/update";
 
 const ACTIVITIES = seed as Activity[];
+// Seasonal places (ice rinks, Christmas markets): also shown to grown-ups.
+const SEASONAL = ACTIVITIES.filter((a) => a.seasonMonths && a.seasonMonths.length <= 4 && ["sport", "festa", "gusto"].includes(a.category));
 const CANDIDATES = candidatesJson as Activity[];
 const CANDIDATES_AT = (candidatesMeta as { generatedAt: string | null }).generatedAt;
 const ADULTS = adultsJson as Activity[];
@@ -303,7 +305,7 @@ export function Demo() {
         </main>
       ) : tab === "adulti" ? (
         <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
-          <AdultsPanel items={adultItems} area={area} weather={weather} today={today} />
+          <AdultsPanel items={adultItems} area={area} weather={weather} today={today} updatedAt={updatedAt} seasonal={SEASONAL} />
         </main>
       ) : tab === "eventi" ? (
         <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">

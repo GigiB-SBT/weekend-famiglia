@@ -5,7 +5,7 @@
 // The Agenda excludes sagre and religious events: parishes are added by hand in the app.
 import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { parseFlyer } from "../src/lib/events/parse.ts";
-import { ADULTS, KIDS, STRONG_KIDS, TALK, adultCategory } from "../src/lib/events/classify.ts";
+import { ADULTS, KIDS, STRONG_KIDS, TALK, adultCategory, isForKids } from "../src/lib/events/classify.ts";
 import { extractEvents, extractVenueEvents, fetchText, findPdfLinks, htmlToText, pdfToText } from "./lib/local-pages.mjs";
 
 const SOURCES = JSON.parse(readFileSync(process.env.EVENTS_SOURCES ?? new URL("../data/event-sources.json", import.meta.url), "utf8"));
@@ -238,16 +238,18 @@ async function readPage(source) {
       const z = where ? where.name : source.zone ?? "Borgo Panigale-Reno";
       const [lat, lng] = where ? [where.lat, where.lng] : source.lat != null ? [source.lat, source.lng] : ZONES[z] ?? ZONES["Borgo Panigale-Reno"];
       const g = ev.guess;
+      // "auto" sources (city-wide agendas) mix kids and grown-up events: decide per item.
+      const audience = source.audience === "auto" ? (isForKids(ev.text) ? "famiglie" : "adulti") : source.audience ?? "tutti";
       n++;
       out.push({
         slug: `loc-${ev.date}-${slugify(`${source.id}-${ev.title}`)}`,
         title: ev.title,
         category:
           source.category ??
-          (source.audience === "adulti"
+          (audience === "adulti"
             ? ((c) => (c === "incontro" && source.categoryDefault ? source.categoryDefault : c))(adultCategory(ev.text))
             : g.category ?? "festa"),
-        audience: source.audience ?? "tutti",
+        audience,
         description: ev.text,
         minAge: g.minAge ?? 0,
         maxAge: g.maxAge ?? 17,
@@ -328,12 +330,15 @@ function tidyTitle(t) {
     .replace(/\s+/g, " ")
     .trim();
 }
-const GENERIC = /^(famiglie|bambini|eventi|fiera(\s+\d.*)?|provincia\s+sagre.*|sagre(\s+.*)?\s+in\s+.*|programma.*)$/i;
+const GENERIC = /^(famiglie|bambini|eventi|accessibile|fiera(\s+\d.*)?|provincia\s+sagre.*|sagre(\s+.*)?\s+(in|ad?)\s+.*|quali\s+sagre.*|.*\boggi e questo weekend\b.*|tutti gli .*in programma.*|programma.*)$/i;
+// "Varie Mercatino di Natale a Bargi…": drop the listing's category word in front.
+const LEAD = /^[Vv]arie\s+/;
+const spanOk = (c) => !c.event.endDate || (Date.parse(c.event.endDate) - Date.parse(c.event.date)) / 86400000 <= 21;
 function tidy(list) {
   const byKey = new Set();
   return list
-    .map((c) => ({ ...c, title: tidyTitle(c.title) }))
-    .filter((c) => c.title.length >= 4 && !GENERIC.test(c.title))
+    .map((c) => ({ ...c, title: tidyTitle(c.title).replace(LEAD, "") }))
+    .filter((c) => c.title.length >= 4 && !GENERIC.test(c.title) && spanOk(c))
     .filter((c) => {
       const k = c.title.toLowerCase().replace(/[^a-z0-9à-ù]+/g, " ").trim().slice(0, 40) + "|" + c.event.date;
       return byKey.has(k) ? false : (byKey.add(k), true);
