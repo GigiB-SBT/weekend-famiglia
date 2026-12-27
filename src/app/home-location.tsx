@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { currentPosition, reverseName, searchPlaces, type Place } from "@/lib/explore/geo";
 import { loadFavourites, loadHistory, placeKey, recordSearch } from "@/lib/explore/places-store";
+import { ZONES, type ZoneName } from "@/data/zones";
 import { durableSet, localGet } from "@/lib/persist";
 
 const START_KEY = "wf.home.start.v1";
 const AGES_KEY = "wf.home.ages.v1";
+const ZONE_KEY = "wf.home.zone.v1";
 
 /** Children's ages, kept on the phone (null = never set: show the editor). */
 export function loadAges(): number[] | null {
@@ -20,6 +22,15 @@ export function loadAges(): number[] | null {
 }
 export function saveAges(ages: number[]) {
   durableSet(AGES_KEY, JSON.stringify(ages));
+}
+
+/** Saved zone (null = never set). */
+export function loadZone(): ZoneName | null {
+  const z = localGet(ZONE_KEY);
+  return z && z in ZONES ? (z as ZoneName) : null;
+}
+export function saveZone(z: ZoneName) {
+  durableSet(ZONE_KEY, z);
 }
 
 /** Saved starting point for the home proposals (null = the chosen zone). */

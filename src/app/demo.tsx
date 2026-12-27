@@ -7,7 +7,7 @@ import { AREA_IDS, AREAS, ZONE_NAMES, ZONES, areaOfZone, zonesOf, type AreaId, t
 import { haversineKm, recommend } from "@/lib/engine/engine";
 import type { Place } from "@/lib/explore/geo";
 import { placeKey } from "@/lib/explore/places-store";
-import { StartPicker, loadAges, loadStart, saveAges, saveStart } from "./home-location";
+import { StartPicker, loadAges, loadStart, loadZone, saveAges, saveStart, saveZone } from "./home-location";
 import { cachedPhoto, findPhoto, type Photo } from "@/lib/photos";
 import type {
   Activity,
@@ -101,8 +101,14 @@ export function Demo() {
         setStore(loadStore());
         setImported(loadImported());
         setReady(true);
+        const savedZone = loadZone();
+        if (savedZone) setZone(savedZone);
         const s = loadStart();
-        if (s) setStart(s);
+        if (s) {
+          setStart(s);
+          const nearest = ZONE_NAMES.map((z) => ({ z, d: haversineKm(s.lat, s.lng, ZONES[z].lat, ZONES[z].lng) })).sort((a, b) => a.d - b.d)[0];
+          if (nearest && nearest.d <= 60) setZone(nearest.z);
+        }
         const savedAges = loadAges();
         if (savedAges) setAges(savedAges);
         else setEditing(true);
@@ -172,7 +178,10 @@ export function Demo() {
     if (!p) return;
     // Near one of our areas: align the zone (and so the Adulti/Eventi tabs) with it.
     const nearest = ZONE_NAMES.map((z) => ({ z, d: haversineKm(p.lat, p.lng, ZONES[z].lat, ZONES[z].lng) })).sort((a, b) => a.d - b.d)[0];
-    if (nearest && nearest.d <= 60) setZone(nearest.z);
+    if (nearest && nearest.d <= 60) {
+      setZone(nearest.z);
+      saveZone(nearest.z);
+    }
   }
 
   const weather: WeekendWeather | null = useMemo(() => {
@@ -379,7 +388,7 @@ export function Demo() {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label htmlFor="zone" className="flex flex-col gap-1 text-xs text-ink-2">
                 Zona di partenza
-                <select id="zone" value={zone} onChange={(e) => { setZone(e.target.value as ZoneName); chooseStart(null); }} className="field">
+                <select id="zone" value={zone} onChange={(e) => { const z = e.target.value as ZoneName; setZone(z); saveZone(z); chooseStart(null); }} className="field">
                   {AREA_IDS.map((a) => (
                     <optgroup key={a} label={AREAS[a].label}>
                       {zonesOf(a).map((z) => <option key={z} value={z}>{z}</option>)}
