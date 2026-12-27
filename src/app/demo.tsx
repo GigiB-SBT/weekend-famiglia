@@ -125,8 +125,8 @@ export function Demo() {
       saveImported(r.data);
     }
     setSync(r.ok ? "ok" : r.reason);
-    // Adults: live Bologna agenda for the next 15 days (works even without the weekly run).
-    const day = (d: Date) => d.toISOString().slice(0, 10);
+    // Live agenda for the next 15 days (works even without the GitHub run).
+    const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const now = new Date();
     setLive(await liveAdults(day(now), day(new Date(now.getTime() + 15 * 86400000))));
     if (await isNativeApp()) setUpdate(await checkUpdate());
@@ -199,7 +199,13 @@ export function Demo() {
     [ages, zone, start, radiusKm, budget, preference],
   );
 
-  const candidates = useMemo(() => mergeCandidates(CANDIDATES, CANDIDATES_AT, imported), [imported]);
+  const candidates = useMemo(() => {
+    const base = mergeCandidates(CANDIDATES, CANDIDATES_AT, imported);
+    const key = (a: Activity) => `${a.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}|${a.event?.date ?? a.slug}`;
+    const seen = new Set(base.map(key));
+    const extra = live.filter((e) => e.audience !== "adulti" && !seen.has(key(e)));
+    return extra.length ? [...base, ...extra] : base;
+  }, [imported, live]);
   // Adults: adult agenda events + anything for everyone (sagre, feste) found online or approved by hand.
   const adultItems = useMemo(() => {
     const adults = mergeCandidates(ADULTS, CANDIDATES_AT, imported, "adults");
@@ -212,7 +218,7 @@ export function Demo() {
     // One entry per title and day (the same agenda event can come from GitHub and live).
     const map = new Map<string, Activity>();
     const key = (a: Activity) => `${a.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}|${a.event?.date ?? a.slug}`;
-    for (const a of [...live, ...adults, ...forAll]) map.set(key(a), a);
+    for (const a of [...live.filter((e) => e.audience === "adulti"), ...adults, ...forAll]) map.set(key(a), a);
     return [...map.values()];
   }, [candidates, imported, store, live]);
   const updatedAt = [CANDIDATES_AT, imported.generatedAt].filter(Boolean).sort().pop() ?? null;

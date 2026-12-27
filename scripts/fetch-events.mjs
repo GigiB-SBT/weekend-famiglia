@@ -195,7 +195,7 @@ async function readPage(source) {
     if (page.kind === "pdf") {
       texts.push({ url: source.url, text: await pdfToText(page.buffer) });
     } else {
-      texts.push({ url: source.url, text: htmlToText(page.text) });
+      if (!source.detailOnly) texts.push({ url: source.url, text: htmlToText(page.text) });
       // News/category pages show only excerpts: open the latest posts too.
       if (source.followLinks) {
         const re = new RegExp(source.followLinks, "i");
@@ -400,11 +400,12 @@ function tidyTitle(t) {
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? m)
     .replace(/\s*calendar_today\b.*$/i, "")
+    .replace(/^NATALE DA FAVOLA A GROTTAMMARE\s*[-–:]\s*/i, "")
     .replace(/^(?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)\s+\d{1,2}\s+[a-zà-ù]+\s*(?:\d{4})?\s*(?:[-–,]\s*)?(?:alle\s+)?(?:ore\s+)?(?:\d{1,2}[.:]\d{2})?\s*[-–,]?\s*/i, "")
     .replace(/\s+/g, " ")
     .trim();
 }
-const GENERIC = /^(famiglie|bambini|eventi|accessibile|fiera(\s+\d.*)?|provincia\s+sagre.*|sagre(\s+.*)?\s+(in|ad?)\s+.*|quali\s+sagre.*|.*\boggi e questo weekend\b.*|tutti gli .*in programma.*|programma.*)$/i;
+const GENERIC = /^(famiglie|bambini|eventi|accessibile|fiera(\s+\d.*)?|provincia\s+sagre.*|sagre(\s+.*)?\s+(in|ad?)\s+.*|.*\bsagre\s+(?:ad?|in)\s+.*questo weekend.*|questo weekend,?\s+sabato.*|quali\s+sagre.*|.*\boggi e questo weekend\b.*|tutti gli .*in programma.*|programma.*|(?:(?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)\s*)?\/?\s*\d{1,2}[.:]\d{2}|grottammare|san benedetto del tronto|ascoli piceno|fermo|ischia grottammare|porto san giorgio)$/i;
 // "Varie Mercatino di Natale a Bargi…": drop the listing's category word in front.
 const LEAD = /^[Vv]arie\s+/;
 const spanOk = (c) => !c.event.endDate || (Date.parse(c.event.endDate) - Date.parse(c.event.date)) / 86400000 <= 21;

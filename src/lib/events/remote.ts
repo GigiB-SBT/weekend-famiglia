@@ -14,7 +14,8 @@ export type RemoteResult =
   | { ok: false; reason: "offline" | "private" | "empty" };
 
 async function getJson<T>(name: string, fetchImpl: typeof fetch): Promise<T | null> {
-  const res = await fetchImpl(`${BASE}${name}?t=${Date.now()}`, { cache: "no-store" });
+  const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(12000) : undefined;
+  const res = await fetchImpl(`${BASE}${name}?t=${Date.now()}`, { cache: "no-store", ...(signal ? { signal } : {}) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()) as T;

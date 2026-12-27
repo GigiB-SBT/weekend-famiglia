@@ -168,6 +168,73 @@ export async function fetchLiveAdults(from: string, to: string, fetchImpl: typeo
   return null;
 }
 
+const SBT_API = "https://turismo.comunesbt.it/wp-json/tribe/events/v1/events";
+const stripHtml = (s: string) =>
+  s.replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+
+/** Live read of Turismo San Benedetto del Tronto (CORS-enabled Tribe Events API). */
+export async function fetchLiveSbt(from: string, to: string, fetchImpl: typeof fetch = fetch): Promise<Activity[]> {
+  try {
+    const res = await fetchImpl(`${SBT_API}?start_date=${from}&end_date=${to}%2023:59:59&per_page=50`, { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { events?: Array<Record<string, unknown>> };
+    const out: Activity[] = [];
+    for (const ev of data.events ?? []) {
+      const startDay = String(ev.start_date ?? "").slice(0, 10);
+      const endDay = String(ev.end_date ?? startDay).slice(0, 10);
+      if (!startDay || endDay < from || startDay > to) continue;
+      if ((Date.parse(endDay) - Date.parse(startDay)) / 86400000 > 21) continue;
+      const rawStart = String(ev.start_date ?? "").slice(11, 16);
+      const rawEnd = String(ev.end_date ?? "").slice(11, 16);
+      const title = stripHtml(String(ev.title ?? ""));
+      if (!title) continue;
+      const desc = stripHtml(String(ev.description ?? ""));
+      const venue = (ev.venue ?? {}) as Record<string, unknown>;
+      const place = stripHtml([venue.venue, venue.address, venue.city].filter(Boolean).join(", "));
+      const text = `${title}\n${desc}`;
+      const kids = isForKids(text);
+      const lat = Number(venue.geo_lat) || ZONES["San Benedetto del Tronto"].lat;
+      const lng = Number(venue.geo_lng) || ZONES["San Benedetto del Tronto"].lng;
+      out.push({
+        slug: `live-sbt-${startDay}-${slugify(title) || "evento"}`,
+        title: title.slice(0, 120),
+        category: (kids ? "festa" : adultCategory(text)) as Activity["category"],
+        audience: kids ? "famiglie" : "adulti",
+        description: desc.slice(0, 260),
+        minAge: 0,
+        maxAge: 17,
+        multiAgeNote: "",
+        setting: "mixed",
+        weatherFit: "any",
+        costBand: /gratuit|ingresso libero/i.test(text) || ev.cost === "" ? "free" : "low",
+        priceNote: ev.cost ? String(ev.cost) : "",
+        durationMin: null,
+        bookingRequired: /prenotazion|prenotare/i.test(text) ? true : null,
+        address: place || "San Benedetto del Tronto",
+        zone: "San Benedetto del Tronto",
+        lat,
+        lng,
+        openingNote: "",
+        sourceUrl: String(ev.url ?? "https://turismo.comunesbt.it/eventi"),
+        status: "da_verificare",
+        isDemo: false,
+        event: {
+          date: startDay,
+          endDate: endDay !== startDay ? endDay : null,
+          startTime: rawStart && rawStart !== "00:00" ? rawStart : null,
+          endTime: rawEnd && rawEnd !== "00:00" && rawEnd !== "23:59" ? rawEnd : null,
+          organizer: "Turismo San Benedetto del Tronto · eventi",
+          origin: "agenda",
+          approxPosition: !(Number(venue.geo_lat) && Number(venue.geo_lng)),
+        },
+      } as Activity);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 interface Cache { at: number; from: string; events: Activity[] }
 
 /** Cached for 6 hours; returns the last good list when offline. */
@@ -177,10 +244,14 @@ export async function liveAdults(from: string, to: string, fetchImpl: typeof fet
     cache = JSON.parse(globalThis.localStorage?.getItem(CACHE_KEY) ?? "null");
   } catch { /* ignore */ }
   if (cache && cache.from === from && now - cache.at < MAX_AGE_MS) return cache.events;
-  const fresh = await fetchLiveAdults(from, to, fetchImpl);
-  if (fresh) {
-    try { globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify({ at: now, from, events: fresh })); } catch { /* full */ }
-    return fresh;
+  const [bologna, sbt] = await Promise.all([
+    fetchLiveAdults(from, to, fetchImpl),
+    fetchLiveSbt(from, to, fetchImpl),
+  ]);
+  if (bologna || sbt.length > 0) {
+    const merged = [...(bologna ?? []), ...sbt];
+    try { globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify({ at: now, from, events: merged })); } catch { /* full */ }
+    return merged;
   }
   return cache?.events.filter((e) => (e.event?.endDate ?? e.event?.date ?? "") >= from) ?? [];
 }
