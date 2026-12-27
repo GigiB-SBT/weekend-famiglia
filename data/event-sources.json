@@ -301,14 +301,25 @@
     "listing": true
   },
   {
+    "id": "comune-grottammare",
+    "name": "Comune di Grottammare · eventi",
+    "type": "page",
+    "mode": "venue",
+    "audience": "auto",
+    "area": "grottammare",
+    "url": "https://www.comune.grottammare.ap.it/vivere-il-comune/eventi/",
+    "maxPdfs": 0,
+    "zone": "Grottammare",
+    "lat": 42.9897,
+    "lng": 13.8658
+  },
+  {
     "id": "turismo-sbt",
     "name": "Turismo San Benedetto del Tronto · eventi",
-    "type": "page",
+    "type": "tribe",
+    "audience": "auto",
     "area": "grottammare",
-    "url": "https://turismo.comunesbt.it/eventi",
-    "geocode": true,
-    "listing": true,
-    "maxPdfs": 0,
+    "url": "https://turismo.comunesbt.it/wp-json/tribe/events/v1/events",
     "zone": "San Benedetto del Tronto",
     "lat": 42.954,
     "lng": 13.881
@@ -685,6 +696,7 @@
     "maxPdfs": 0,
     "categoryDefault": "musica",
     "note": "Solo fatti (titolo, data, luogo) e link alla fonte.",
+    "zone": "San Benedetto del Tronto",
     "lat": 42.92097,
     "lng": 13.89863
   },
@@ -699,6 +711,7 @@
     "maxPdfs": 0,
     "categoryDefault": "musica",
     "note": "Solo fatti (titolo, data, luogo) e link alla fonte.",
+    "zone": "Ascoli Piceno",
     "lat": 42.85405,
     "lng": 13.57097
   },
@@ -713,6 +726,7 @@
     "maxPdfs": 0,
     "categoryDefault": "musica",
     "note": "Solo fatti (titolo, data, luogo) e link alla fonte.",
+    "zone": "Ascoli Piceno",
     "lat": 42.854,
     "lng": 13.575
   },
@@ -740,6 +754,7 @@
     "maxPdfs": 0,
     "categoryDefault": "musica",
     "note": "Solo fatti (titolo, data, luogo) e link alla fonte.",
+    "zone": "Grottammare",
     "lat": 42.9897,
     "lng": 13.8658
   },
@@ -754,6 +769,7 @@
     "maxPdfs": 0,
     "categoryDefault": "musica",
     "note": "Solo fatti (titolo, data, luogo) e link alla fonte.",
+    "zone": "Porto San Giorgio",
     "lat": 43.183,
     "lng": 13.795
   },

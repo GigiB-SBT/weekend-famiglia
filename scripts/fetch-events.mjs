@@ -284,6 +284,77 @@ async function readPage(source) {
   return out;
 }
 
+/** WordPress "The Events Calendar" REST API (/wp-json/tribe/events/v1/events). */
+async function readTribe(source) {
+  const out = [];
+  let data;
+  try {
+    const sep = source.url.includes("?") ? "&" : "?";
+    data = await getJson(`${source.url}${sep}start_date=${from}&end_date=${to}%2023:59:59&per_page=50`, 45000);
+  } catch (e) {
+    log(`- ${source.name}: non raggiungibile (${e.message})`);
+    sourceStatus.push({ name: source.name, ok: false, n: 0 });
+    return out;
+  }
+  let n = 0;
+  for (const ev of data.events ?? []) {
+    const startDay = String(ev.start_date ?? "").slice(0, 10);
+    const endDay = String(ev.end_date ?? startDay).slice(0, 10);
+    if (!startDay || endDay < from || startDay > to) continue;
+    if ((Date.parse(endDay) - Date.parse(startDay)) / 86400000 > 21) continue;
+    const rawStart = String(ev.start_date ?? "").slice(11, 16);
+    const rawEnd = String(ev.end_date ?? "").slice(11, 16);
+    const startTime = rawStart && rawStart !== "00:00" ? rawStart : null;
+    const endTime = rawEnd && rawEnd !== "00:00" && rawEnd !== "23:59" ? rawEnd : null;
+    const title = htmlToText(ev.title ?? "").replace(/\s+/g, " ").trim();
+    const desc = htmlToText(ev.description ?? "").replace(/\s+/g, " ").trim();
+    const place = htmlToText([ev.venue?.venue, ev.venue?.address, ev.venue?.city].filter(Boolean).join(", ")).replace(/\s+/g, " ").trim();
+    const cats = (ev.categories ?? []).map((c) => c.name).join(" ");
+    const text = `${title}\n${desc}\n${cats}`;
+    const g = parseFlyer(text, today);
+    const audience = source.audience === "auto" ? (isForKids(text) ? "famiglie" : "adulti") : source.audience ?? "tutti";
+    const lat = Number(ev.venue?.geo_lat) || source.lat;
+    const lng = Number(ev.venue?.geo_lng) || source.lng;
+    n++;
+    out.push({
+      slug: `loc-${startDay}-${slugify(`${source.id}-${title}`)}`,
+      title: title.slice(0, 120),
+      category: source.category ?? (audience === "adulti" ? adultCategory(text) : g.category ?? "festa"),
+      audience,
+      description: desc.slice(0, 260),
+      minAge: g.minAge ?? 0,
+      maxAge: g.maxAge ?? 17,
+      multiAgeNote: "",
+      setting: g.setting ?? "mixed",
+      weatherFit: g.setting === "indoor" ? "rain_ok" : g.setting === "outdoor" ? "dry_only" : "any",
+      costBand: /gratuit|ingresso libero/i.test(text) || ev.cost === "" ? "free" : g.costBand ?? "low",
+      priceNote: ev.cost ? String(ev.cost) : "",
+      durationMin: null,
+      bookingRequired: /prenotazion|prenotare/i.test(text) ? true : null,
+      address: place || source.name,
+      zone: source.zone ?? "San Benedetto del Tronto",
+      lat,
+      lng,
+      openingNote: "",
+      sourceUrl: ev.url || source.url,
+      status: "da_verificare",
+      isDemo: false,
+      event: {
+        date: startDay,
+        endDate: endDay !== startDay ? endDay : null,
+        startTime: startTime ?? g.startTime,
+        endTime: endTime ?? g.endTime,
+        organizer: source.name,
+        origin: "agenda",
+        approxPosition: !(Number(ev.venue?.geo_lat) && Number(ev.venue?.geo_lng)),
+      },
+    });
+  }
+  log(`- ${source.name}: ${n} eventi trovati`);
+  sourceStatus.push({ name: source.name, ok: true, n });
+  return out;
+}
+
 const all = [];
 const adultsAll = [];
 const skipped = {};
@@ -305,6 +376,9 @@ function expand(source) {
 }
 for (const source of SOURCES.filter((s) => s.type === "page" && s.enabled !== false).flatMap(expand)) {
   for (const ev of await readPage(source)) (ev.audience === "adulti" ? adultsAll : all).push(ev);
+}
+for (const source of SOURCES.filter((s) => s.type === "tribe" && s.enabled !== false)) {
+  for (const ev of await readTribe(source)) (ev.audience === "adulti" ? adultsAll : all).push(ev);
 }
 for (const source of SOURCES) {
   if (source.type !== "opendatasoft") continue;
