@@ -363,7 +363,7 @@ export function Demo() {
             catalogue={ACTIVITIES.filter((a) => a.status !== "draft")}
             events={[...store.events.filter((e) => e.audience !== "adulti"), ...candidates]}
             adults={adultItems}
-            defaultPlace={start ?? { name: zone, displayName: zone, lat: ZONES[zone].lat, lng: ZONES[zone].lng }}
+            defaultPlace={start ?? { name: zone, detail: AREAS[area].label, lat: ZONES[zone].lat, lng: ZONES[zone].lng }}
           />
         </main>
       ) : tab === "adulti" ? (
