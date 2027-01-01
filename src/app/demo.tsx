@@ -7,7 +7,7 @@ import { AREA_IDS, AREAS, ZONE_NAMES, ZONES, areaOfZone, zonesOf, type AreaId, t
 import { haversineKm, recommend } from "@/lib/engine/engine";
 import type { Place } from "@/lib/explore/geo";
 import { placeKey } from "@/lib/explore/places-store";
-import { StartPicker, loadAges, loadStart, loadZone, saveAges, saveStart, saveZone } from "./home-location";
+import { StartPicker, loadAges, loadRadius, loadStart, loadZone, saveAges, saveRadius, saveStart, saveZone } from "./home-location";
 import { cachedPhoto, findPhoto, type Photo } from "@/lib/photos";
 import type {
   Activity,
@@ -88,6 +88,7 @@ export function Demo() {
   const [sync, setSync] = useState<string>("busy");
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [homeEventFilter, setHomeEventFilter] = useState<"tutti" | "oggi" | "weekend" | "coperto" | "gratis">("tutti");
 
   useEffect(() => {
     let alive = true;
@@ -101,14 +102,24 @@ export function Demo() {
         setStore(loadStore());
         setImported(loadImported());
         setReady(true);
+        let activeZone: ZoneName = BASE.zone as ZoneName;
         const savedZone = loadZone();
-        if (savedZone) setZone(savedZone);
+        if (savedZone) {
+          activeZone = savedZone;
+          setZone(savedZone);
+        }
         const s = loadStart();
         if (s) {
           setStart(s);
           const nearest = ZONE_NAMES.map((z) => ({ z, d: haversineKm(s.lat, s.lng, ZONES[z].lat, ZONES[z].lng) })).sort((a, b) => a.d - b.d)[0];
-          if (nearest && nearest.d <= 60) setZone(nearest.z);
+          if (nearest && nearest.d <= 60) {
+            activeZone = nearest.z;
+            setZone(nearest.z);
+          }
         }
+        const savedRadius = loadRadius();
+        if (savedRadius) setRadiusKm(savedRadius);
+        else if (areaOfZone(activeZone) === "grottammare") setRadiusKm(30);
         const savedAges = loadAges();
         if (savedAges) setAges(savedAges);
         else setEditing(true);
@@ -251,6 +262,32 @@ export function Demo() {
     [family, weather, catalogue],
   );
 
+  // Upcoming family events within the radius (all dates from today onward).
+  const homeEvents = useMemo(() => {
+    if (!today) return [];
+    const sat = weather?.saturday ?? "";
+    const sun = weather?.sunday ?? "";
+    return catalogue
+      .filter((a) => a.event && (a.event.endDate ?? a.event.date) >= today)
+      .map((a) => ({
+        activity: a,
+        distanceKm: a.lat != null && a.lng != null ? haversineKm(family.lat, family.lng, a.lat, a.lng) : null,
+      }))
+      .filter(({ distanceKm }) => distanceKm == null || distanceKm <= radiusKm)
+      .filter(({ activity: a }) => {
+        if (homeEventFilter === "oggi") return a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today;
+        if (homeEventFilter === "weekend") return sat && sun ? a.event!.date <= sun && (a.event!.endDate ?? a.event!.date) >= sat : true;
+        if (homeEventFilter === "coperto") return a.setting !== "outdoor";
+        if (homeEventFilter === "gratis") return a.costBand === "free";
+        return true;
+      })
+      .sort((a, b) => {
+        const ad = a.activity.event!.date < today ? today : a.activity.event!.date;
+        const bd = b.activity.event!.date < today ? today : b.activity.event!.date;
+        return `${ad}|${a.activity.event!.startTime ?? "99"}`.localeCompare(`${bd}|${b.activity.event!.startTime ?? "99"}`);
+      });
+  }, [catalogue, today, weather, family, radiusKm, homeEventFilter]);
+
   // Events this weekend within the radius (shown as a hint above the ideas).
   const eventsNear = useMemo(() => {
     if (!weather?.saturday || !weather.sunday) return 0;
@@ -291,9 +328,19 @@ export function Demo() {
   return (
     <div className="min-h-full pb-24">
       <header className="bg-shell text-on-shell">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 pt-4">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4">
           <h1 className="font-display text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
-          {tab !== "weekend" && <WeatherBadge w={weather} live={liveWeather} />}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => void refreshOnline()}
+              disabled={sync === "busy"}
+              title="Aggiorna eventi"
+              className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-on-shell transition-colors hover:bg-white/20 disabled:opacity-60"
+            >
+              {sync === "busy" ? "Aggiorno…" : "↻ Aggiorna"}
+            </button>
+            {tab !== "weekend" && <WeatherBadge w={weather} live={liveWeather} />}
+          </div>
         </div>
         {tab !== "weekend" && <div className="h-4" />}
         {update && (
@@ -316,6 +363,7 @@ export function Demo() {
             catalogue={ACTIVITIES.filter((a) => a.status !== "draft")}
             events={[...store.events.filter((e) => e.audience !== "adulti"), ...candidates]}
             adults={adultItems}
+            defaultPlace={start ?? { name: zone, displayName: zone, lat: ZONES[zone].lat, lng: ZONES[zone].lng }}
           />
         </main>
       ) : tab === "adulti" ? (
@@ -396,7 +444,7 @@ export function Demo() {
                   ))}
                 </select>
               </label>
-              <Select id="radius" label="Distanza massima" value={String(radiusKm)} onChange={(v) => setRadiusKm(Number(v))}
+              <Select id="radius" label="Distanza massima" value={String(radiusKm)} onChange={(v) => { const r = Number(v); setRadiusKm(r); saveRadius(r); }}
                 options={RADII.map((r) => ({ v: String(r), l: `${r} km` }))} />
               <Select id="budget" label="Budget per uscita" value={budget} onChange={(v) => setBudget(v as FamilyBudget)}
                 options={BUDGETS} />
@@ -407,6 +455,68 @@ export function Demo() {
           <button onClick={() => setEditing(false)} className="self-end rounded-full bg-shell px-5 py-2 text-sm font-semibold text-on-shell">Mostra le idee</button>
         </section>
         )}
+
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-extrabold tracking-tight">
+              Eventi per bimbi <span className="num text-base font-bold text-coral">· {homeEvents.length}</span>
+            </h2>
+            <span className="num text-xs text-ink-2">entro {radiusKm} km</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtra eventi">
+            {(
+              [
+                ["tutti", "Tutti"],
+                ["oggi", "Oggi"],
+                ["weekend", "Weekend"],
+                ["coperto", "Al coperto"],
+                ["gratis", "Gratis"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                aria-pressed={homeEventFilter === k}
+                onClick={() => setHomeEventFilter(k)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  homeEventFilter === k ? "bg-shell text-on-shell" : "border border-line bg-surface text-ink-2 hover:text-ink"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {homeEvents.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-line px-4 py-4 text-center text-sm text-ink-2">
+              Nessun evento trovato con questo filtro entro {radiusKm} km.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {homeEvents.map(({ activity: a, distanceKm }) => {
+                const isToday = Boolean(today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today);
+                return (
+                  <li key={a.slug} className={`relative flex flex-col gap-1.5 rounded-2xl border bg-surface p-3 transition-transform duration-150 hover:-translate-y-0.5 ${isToday ? "border-coral/70" : "border-line"}`}>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      {isToday && <span className="rounded-full bg-coral px-2 py-0.5 text-white">Oggi</span>}
+                      <span className="num text-coral">{eventWhen(a)}</span>
+                      <span className="text-ink-2">· {CATEGORY_LABEL[a.category] ?? a.category}</span>
+                    </div>
+                    <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">
+                      {a.sourceUrl ? (
+                        <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 after:absolute after:inset-0 hover:underline">
+                          {a.title}
+                        </a>
+                      ) : a.title}
+                    </h3>
+                    <p className="num text-xs text-ink-2">
+                      {[distanceKm != null ? km(distanceKm) : null, a.address || a.zone, COST_LABEL[a.costBand]].filter(Boolean).join(" · ")}
+                    </p>
+                    <AgeFit min={a.minAge} max={a.maxAge} ages={ages} colors={kidColor} compact />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         {!weather || !rec || !draft ? (
           <Skeleton />
@@ -518,7 +628,7 @@ function Idea({ s, ages, colors, featured }: { s: ScoredActivity; ages: number[]
   if (featured) {
     return (
       <li className={`relative overflow-hidden rounded-3xl border bg-surface transition-transform duration-200 hover:-translate-y-0.5 ${a.event ? "border-coral/60" : "border-line"}`}>
-        <Visual photo={photo} category={a.category} className="aspect-[16/10] w-full" big />
+        {photo && <Visual photo={photo} category={a.category} className="aspect-[16/10] w-full" big />}
         <div className="flex flex-col gap-2 p-4">
           {kind}
           <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight">{title}</h3>
@@ -535,7 +645,13 @@ function Idea({ s, ages, colors, featured }: { s: ScoredActivity; ages: number[]
 
   return (
     <li className={`relative flex gap-3 rounded-2xl border bg-surface p-3 transition-transform duration-200 hover:-translate-y-0.5 ${a.event ? "border-coral/60" : "border-line"}`}>
-      <Visual photo={photo} category={a.category} className="h-24 w-24 shrink-0 rounded-xl" />
+      {photo ? (
+        <Visual photo={photo} category={a.category} className="h-24 w-24 shrink-0 rounded-xl" />
+      ) : (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2" style={{ background: CATEGORY_TINT[categoryGroup(a.category)] }} aria-hidden="true">
+          <CategoryIcon c={a.category} />
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {kind}
         <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">{title}</h3>

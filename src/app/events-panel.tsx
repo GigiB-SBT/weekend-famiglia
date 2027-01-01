@@ -411,22 +411,26 @@ export function EventsPanel({
         )}
       </section>
 
-      <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-base font-extrabold">Promemoria</h2>
-        <p className="text-sm text-ink-2">Mercoledì 18:30 «Eventi da approvare» · Venerdì 9:00 «La mail del venerdì è pronta».</p>
-        {rem === "unsupported" ? (
-          <p className="text-xs text-ink-2">Disponibili nell&apos;app Android.</p>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3">
-            <button onClick={toggleReminders} className={`rounded-full px-4 py-2 text-sm font-semibold ${rem === "on" ? "border border-line" : "bg-shell text-on-shell"}`}>
-              {rem === "on" ? "Disattiva promemoria" : "Attiva promemoria"}
-            </button>
-            <span className="text-xs text-ink-2">
-              {rem === "on" ? "Attivi." : rem === "denied" ? "Notifiche bloccate: abilitale nelle impostazioni del telefono per questa app." : "Spenti."}
-            </span>
-          </div>
-        )}
-      </section>
+      <details className="rounded-2xl border border-line bg-surface">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold">
+          Promemoria {rem === "on" ? "· attivi" : ""}
+        </summary>
+        <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
+          <p className="text-sm text-ink-2">Mercoledì 18:30 «Eventi da approvare» · Venerdì 9:00 «La mail del venerdì è pronta».</p>
+          {rem === "unsupported" ? (
+            <p className="text-xs text-ink-2">Disponibili nell&apos;app Android.</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <button onClick={toggleReminders} className={`rounded-full px-4 py-2 text-sm font-semibold ${rem === "on" ? "border border-line" : "bg-shell text-on-shell"}`}>
+                {rem === "on" ? "Disattiva promemoria" : "Attiva promemoria"}
+              </button>
+              <span className="text-xs text-ink-2">
+                {rem === "on" ? "Attivi." : rem === "denied" ? "Notifiche bloccate: abilitale nelle impostazioni del telefono per questa app." : "Spenti."}
+              </span>
+            </div>
+          )}
+        </div>
+      </details>
 
       <details className="rounded-2xl border border-line bg-surface">
         <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold">Backup eventi{past.length ? ` · ${past.length} passati` : ""}</summary>

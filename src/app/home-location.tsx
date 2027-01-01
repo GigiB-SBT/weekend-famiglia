@@ -9,6 +9,7 @@ import { durableSet, localGet } from "@/lib/persist";
 const START_KEY = "wf.home.start.v1";
 const AGES_KEY = "wf.home.ages.v1";
 const ZONE_KEY = "wf.home.zone.v1";
+const RADIUS_KEY = "wf.home.radius.v1";
 
 /** Children's ages, kept on the phone (null = never set: show the editor). */
 export function loadAges(): number[] | null {
@@ -31,6 +32,15 @@ export function loadZone(): ZoneName | null {
 }
 export function saveZone(z: ZoneName) {
   durableSet(ZONE_KEY, z);
+}
+
+/** Saved search radius in km (null = never set). */
+export function loadRadius(): number | null {
+  const n = Number(localGet(RADIUS_KEY));
+  return Number.isFinite(n) && n >= 5 && n <= 80 ? n : null;
+}
+export function saveRadius(km: number) {
+  durableSet(RADIUS_KEY, String(km));
 }
 
 /** Saved starting point for the home proposals (null = the chosen zone). */

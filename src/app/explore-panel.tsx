@@ -25,6 +25,7 @@ export function ExplorePanel({
   catalogue,
   events,
   adults,
+  defaultPlace = null,
 }: {
   /** Evergreen activities (all areas). */
   catalogue: Activity[];
@@ -32,8 +33,10 @@ export function ExplorePanel({
   events: Activity[];
   /** Adult events. */
   adults: Activity[];
+  /** Active starting place from Home. */
+  defaultPlace?: Place | null;
 }) {
-  const [place, setPlace] = useState<Place | null>(null);
+  const [place, setPlace] = useState<Place | null>(defaultPlace);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [busy, setBusy] = useState<null | "gps" | "search" | "places">(null);
