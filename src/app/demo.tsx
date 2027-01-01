@@ -347,18 +347,7 @@ export function Demo() {
     <div className="min-h-full pb-24">
       <header className="shell-header text-on-shell">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="font-display truncate text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
-            {tab !== "weekend" && (
-              <button
-                onClick={() => { setTab("weekend"); setEditing(true); }}
-                className="truncate rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-medium text-on-shell-2 transition-colors hover:bg-white/20"
-                title="Cambia località"
-              >
-                {start ? start.name : zone}
-              </button>
-            )}
-          </div>
+          <h1 className="font-display whitespace-nowrap text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
           <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={() => void refreshOnline()}
@@ -372,7 +361,17 @@ export function Demo() {
             {tab !== "weekend" && <WeatherBadge w={weather} live={liveWeather} />}
           </div>
         </div>
-        {tab !== "weekend" && <div className="h-4" />}
+        {tab !== "weekend" && (
+          <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 pb-3 pt-1.5">
+            <button
+              onClick={() => { setTab("weekend"); setEditing(true); }}
+              className="rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-medium text-on-shell-2 transition-colors hover:bg-white/20"
+              title="Cambia località"
+            >
+              {start ? start.name : zone} · entro {radiusKm} km
+            </button>
+          </div>
+        )}
         {update && (
           <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 pt-3 text-sm text-on-shell">
             <span>Nuova versione dell&apos;app disponibile. I tuoi eventi restano salvati.</span>
