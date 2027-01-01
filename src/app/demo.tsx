@@ -5,9 +5,9 @@ import seed from "@/data/seed-activities.json";
 import { DEMO_FAMILIES } from "@/data/demo-families";
 import { AREA_IDS, AREAS, ZONE_NAMES, ZONES, areaOfZone, zonesOf, type AreaId, type ZoneName } from "@/data/zones";
 import { haversineKm, recommend } from "@/lib/engine/engine";
-import type { Place } from "@/lib/explore/geo";
+import { currentPosition, reverseName, type Place } from "@/lib/explore/geo";
 import { placeKey } from "@/lib/explore/places-store";
-import { StartPicker, loadAges, loadRadius, loadStart, loadZone, saveAges, saveRadius, saveStart, saveZone } from "./home-location";
+import { StartPicker, loadAges, loadAutoGps, loadRadius, loadStart, loadZone, saveAges, saveAutoGps, saveRadius, saveStart, saveZone } from "./home-location";
 import { cachedPhoto, findPhoto, type Photo } from "@/lib/photos";
 import type {
   Activity,
@@ -493,7 +493,7 @@ export function Demo() {
             </h2>
             <span className="num text-xs text-ink-2">entro {radiusKm} km</span>
           </div>
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filtra eventi">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtra eventi">
             {(
               [
                 ["tutti", "Tutti"],
@@ -507,7 +507,7 @@ export function Demo() {
                 key={k}
                 aria-pressed={homeEventFilter === k}
                 onClick={() => { setHomeEventFilter(k); setShowAllEvents(false); }}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                   homeEventFilter === k ? "bg-shell text-on-shell" : "border border-line bg-surface text-ink-2 hover:text-ink"
                 }`}
               >
@@ -530,10 +530,10 @@ export function Demo() {
                         <CategoryIcon c={a.category} />
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
                           {isToday && <span className="rounded-full bg-coral px-2 py-0.5 text-white">Oggi</span>}
                           <span className="num text-coral">{eventWhen(a)}</span>
-                          <span className="text-ink-2">· {CATEGORY_LABEL[a.category] ?? a.category}</span>
+                          <span className="text-ink-2">{CATEGORY_LABEL[a.category] ?? a.category}</span>
                         </div>
                         <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">
                           {a.sourceUrl ? (
