@@ -343,58 +343,73 @@ export function Demo() {
     }
   }
 
+  const todayEventsCount = useMemo(
+    () =>
+      today
+        ? catalogue.filter(
+            (a) =>
+              a.event &&
+              a.event.date <= today &&
+              (a.event.endDate ?? a.event.date) >= today &&
+              (a.lat == null || a.lng == null || haversineKm(family.lat, family.lng, a.lat, a.lng) <= radiusKm),
+          ).length
+        : 0,
+    [catalogue, today, family, radiusKm],
+  );
+  const indoorEventsCount = useMemo(
+    () =>
+      today
+        ? catalogue.filter(
+            (a) =>
+              a.event &&
+              (a.event.endDate ?? a.event.date) >= today &&
+              a.setting !== "outdoor" &&
+              (a.lat == null || a.lng == null || haversineKm(family.lat, family.lng, a.lat, a.lng) <= radiusKm),
+          ).length
+        : 0,
+    [catalogue, today, family, radiusKm],
+  );
+
   return (
     <div className="min-h-full pb-24">
-      <header className="shell-header text-on-shell">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4">
-          <h1 className="font-display whitespace-nowrap text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              onClick={() => void refreshOnline()}
-              disabled={sync === "busy"}
-              title="Aggiorna eventi"
-              className="flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-xs font-medium text-on-shell transition-colors hover:bg-white/20 disabled:opacity-60"
-            >
-              <span className={sync === "busy" ? "inline-block animate-spin" : ""}>↻</span>
-              <span>{sync === "busy" ? "Aggiorno" : "Aggiorna"}</span>
-            </button>
-            {tab !== "weekend" && <WeatherBadge w={weather} live={liveWeather} />}
+      {tab !== "weekend" && (
+        <header className="shell-header text-on-shell">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4">
+            <h1 className="font-display whitespace-nowrap text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                onClick={() => void refreshOnline()}
+                disabled={sync === "busy"}
+                title="Aggiorna eventi"
+                className="flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-on-shell transition-colors hover:bg-white/25 disabled:opacity-60"
+              >
+                <span className={sync === "busy" ? "inline-block animate-spin" : ""}>↻</span>
+                <span>{sync === "busy" ? "Aggiorno" : "Aggiorna"}</span>
+              </button>
+              <WeatherBadge w={weather} live={liveWeather} />
+            </div>
           </div>
-        </div>
-        {tab !== "weekend" && (
           <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 pb-3 pt-1.5">
             <button
               onClick={() => { setTab("weekend"); setEditing(true); }}
-              className="rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-medium text-on-shell-2 transition-colors hover:bg-white/20"
+              className="cursor-pointer rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-on-shell-2 transition-colors hover:bg-white/25"
               title="Cambia località"
             >
               {start ? start.name : zone} · entro {radiusKm} km
             </button>
           </div>
-        )}
-        {update && (
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 pt-3 text-sm text-on-shell">
-            <span>Nuova versione dell&apos;app disponibile. I tuoi eventi restano salvati.</span>
-            <span className="flex gap-2">
-              <a href={update.apkUrl} target="_blank" rel="noreferrer" className="rounded-full bg-accent px-3 py-1 font-semibold text-ink">Aggiorna</a>
-              <button onClick={() => setUpdate(null)} className="rounded-full px-2 py-1 text-on-shell-2">Dopo</button>
-            </span>
-          </div>
-        )}
-        {tab === "weekend" && (
-          <WeekendHero
-            w={weather}
-            live={liveWeather}
-            from={start ? start.name : zone}
-            today={today}
-            todayCount={homeEvents.filter(({ activity: a }) => today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today).length}
-            eventsNear={eventsNear}
-            radiusKm={radiusKm}
-            onFilter={(f) => setHomeEventFilter(f)}
-            onExplore={() => setTab("esplora")}
-          />
-        )}
-      </header>
+        </header>
+      )}
+
+      {update && (
+        <div className="mx-auto mt-3 flex max-w-2xl flex-wrap items-center justify-between gap-2 rounded-2xl bg-shell px-4 py-2.5 text-sm text-on-shell">
+          <span>Nuova versione dell&apos;app disponibile. I tuoi eventi restano salvati.</span>
+          <span className="flex gap-2">
+            <a href={update.apkUrl} target="_blank" rel="noreferrer" className="rounded-full bg-accent px-3 py-1 font-bold text-ink">Aggiorna</a>
+            <button onClick={() => setUpdate(null)} className="rounded-full px-2 py-1 text-on-shell-2">Dopo</button>
+          </span>
+        </div>
+      )}
 
       {tab === "esplora" ? (
         <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
@@ -417,30 +432,63 @@ export function Demo() {
           </p></> : <Skeleton />}
         </main>
       ) : (
-      <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
-        {!editing ? (
+      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-8 pt-4">
+        {/* Top Search/Location Bar + Sync + Filter Toggle */}
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => setEditing(true)}
-            className="card-elevated -mt-8 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left transition-colors duration-150 hover:border-ink-2 active:scale-[0.99]"
+            onClick={() => setEditing((v) => !v)}
+            className="card-elevated flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2 text-left transition-colors hover:border-ink-2"
           >
-            <span className="flex min-w-0 flex-col gap-1">
-              <span className="flex items-center gap-2 text-sm font-bold">
-                <span className="flex -space-x-1" aria-hidden="true">
-                  {ages.map((_, i) => <span key={i} className="h-3 w-3 rounded-full ring-2 ring-surface" style={{ background: kidColor[i] }} />)}
-                </span>
-                {ages.length ? `Figli di ${agesLabel(ages)}` : "Aggiungi i figli"}
-              </span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-2">
-                <span className="font-semibold text-ink">{start ? start.name : zone}</span>
-                <span>· {radiusKm} km</span>
-                <span>· {BUDGETS.find((b) => b.v === budget)?.l.toLowerCase()}</span>
-              </span>
+            <span className="text-shell"><PinIcon /></span>
+            <span className="truncate text-sm font-semibold text-ink">
+              {start ? `${start.name}${loadAutoGps() ? " (GPS)" : ""}` : zone} · {radiusKm} km
             </span>
-            <span className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-xs font-bold text-white">Cambia</span>
           </button>
-        ) : (
-        <section className="-mt-10 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[0_6px_20px_-12px_rgb(16_34_63/0.35)]">
-          <h2 className="text-sm font-semibold">Età dei figli</h2>
+          <button
+            onClick={() => void refreshOnline()}
+            disabled={sync === "busy"}
+            aria-label="Aggiorna eventi"
+            title="Aggiorna eventi"
+            className="card-elevated flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-line bg-surface text-ink transition-colors hover:border-ink-2 disabled:opacity-60"
+          >
+            <span className={sync === "busy" ? "inline-block animate-spin text-shell" : "text-shell"}>↻</span>
+          </button>
+          <button
+            onClick={() => setEditing((v) => !v)}
+            aria-label="Filtri e figli"
+            aria-expanded={editing}
+            className={`card-elevated flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border transition-colors ${editing ? "border-shell bg-shell text-white" : "border-line bg-surface text-ink hover:border-ink-2"}`}
+          >
+            <SlidersIcon />
+          </button>
+        </div>
+
+        {/* Kid Age Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-ink-2">Bambini Età:</span>
+          {ages.map((age, i) => (
+            <button
+              key={i}
+              onClick={() => setEditing(true)}
+              className="num flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold text-ink transition-colors hover:border-ink-2"
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: kidColor[i] }} />
+              {age}
+            </button>
+          ))}
+          {ages.length === 0 && (
+            <button onClick={() => setEditing(true)} className="rounded-full bg-shell px-3 py-1 text-xs font-bold text-white">
+              + Aggiungi età
+            </button>
+          )}
+        </div>
+
+        {editing && (
+        <section className="card-elevated flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold">Età dei figli e località</h2>
+            <button onClick={() => setEditing(false)} className="text-xs font-semibold text-link">Chiudi</button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {ages.map((age, i) => (
               <div key={i} className="flex items-center rounded-full border border-line bg-ground">
@@ -470,7 +518,7 @@ export function Demo() {
             <StartPicker start={start} zone={zone} onStart={chooseStart} />
           </div>
 
-          <details className="group">
+          <details className="group" open>
             <summary className="flex cursor-pointer list-none items-center gap-1 text-sm text-ink-2 hover:text-ink">
               <Chevron />
               Altri filtri
@@ -495,16 +543,91 @@ export function Demo() {
                 options={PREFS} />
             </div>
           </details>
-          <button onClick={() => setEditing(false)} className="self-end rounded-full bg-shell px-5 py-2 text-sm font-semibold text-on-shell">Mostra le idee</button>
+          <button onClick={() => setEditing(false)} className="self-end rounded-full bg-shell px-5 py-2 text-sm font-semibold text-on-shell">Applica</button>
         </section>
         )}
 
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">Weekend in Famiglia</h1>
+
+        {/* 2x2 Bento Widget Grid (Option 2) */}
+        <section aria-label="Riepilogo rapido" className="grid grid-cols-2 gap-3">
+          <BentoMiniMap
+            center={{ lat: family.lat, lng: family.lng, name: start ? start.name : zone }}
+            area={area}
+            events={homeEvents.map((h) => h.activity)}
+            onOpen={() => setTab("esplora")}
+          />
+
+          <div className="card-elevated flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="num font-display text-3xl font-extrabold leading-none text-ink">
+                  {weather?.tempMax != null ? `${weather.tempMax}°` : weather?.rainy ? `${weather.rainProbability}%` : "…"}
+                </p>
+                <p className="mt-1 text-sm font-bold text-ink">
+                  {weather?.rainy ? "Pioggia" : weather ? "Asciutto" : "Meteo…"}
+                </p>
+              </div>
+              <span className="text-accent">
+                {weather?.rainy ? <RainIcon /> : <SunIcon />}
+              </span>
+            </div>
+            <div className="mt-2">
+              <p className="truncate text-xs text-ink-2">{start ? start.name : zone} · Oggi</p>
+              <span className="mt-1.5 inline-block rounded-lg bg-accent-soft px-2 py-0.5 text-[0.7rem] font-bold text-ink">
+                {weather?.rainy ? "Meglio al coperto" : "All'aperto consigliato"}
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => { setHomeEventFilter("oggi"); setShowAllEvents(true); }}
+            className="card-elevated flex min-h-28 cursor-pointer flex-col justify-between rounded-2xl bg-shell p-3.5 text-left text-on-shell transition-transform active:scale-[0.98]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="num font-display text-3xl font-extrabold leading-none">{todayEventsCount}</span>
+              <span className="rounded-xl bg-white/15 p-2 text-white">
+                <Svg size={20}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></Svg>
+              </span>
+            </div>
+            <div>
+              <p className="text-sm font-extrabold leading-tight">Eventi Oggi</p>
+              <p className="text-xs text-on-shell-2">Attività per bambini</p>
+            </div>
+          </button>
+
+          <button
+            onClick={() => { setHomeEventFilter("coperto"); setShowAllEvents(true); }}
+            className="card-elevated flex min-h-28 cursor-pointer flex-col justify-between rounded-2xl bg-accent p-3.5 text-left text-[#0F172A] transition-transform active:scale-[0.98]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-display text-base font-extrabold leading-tight">Cinema &amp; Coperto</p>
+                <span className="mt-1 inline-block rounded-md bg-black/10 px-2 py-0.5 text-[0.7rem] font-bold">Al chiuso</span>
+              </div>
+              <span className="rounded-xl bg-black/10 p-2 text-[#0F172A]">
+                <Svg size={20}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M8 6l2 4M14 6l2 4" /></Svg>
+              </span>
+            </div>
+            <p className="num text-xs font-bold">{indoorEventsCount} {indoorEventsCount === 1 ? "proposta attiva" : "proposte attive"}</p>
+          </button>
+        </section>
+
+        {/* Chronological Event List with Time Pills */}
         <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-xl font-extrabold tracking-tight">
-              Eventi per bimbi <span className="num text-base font-bold text-coral">· {homeEvents.length}</span>
+              {homeEventFilter === "oggi" ? "Eventi di Oggi" : homeEventFilter === "coperto" ? "Al coperto & Cinema" : homeEventFilter === "weekend" ? "Questo Weekend" : homeEventFilter === "gratis" ? "Eventi Gratis" : "Eventi in zona"}
             </h2>
-            <span className="num text-xs text-ink-2">entro {radiusKm} km</span>
+            <button
+              onClick={() => {
+                if (homeEventFilter !== "tutti") { setHomeEventFilter("tutti"); setShowAllEvents(true); }
+                else setShowAllEvents((v) => !v);
+              }}
+              className="cursor-pointer text-xs font-bold text-link hover:underline"
+            >
+              {homeEventFilter !== "tutti" ? `Vedi tutti (${catalogue.filter((a) => a.event && (a.event.endDate ?? a.event.date) >= today).length})` : showAllEvents ? "Mostra meno" : `Vedi tutti (${homeEvents.length})`}
+            </button>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtra eventi">
             {(
@@ -520,7 +643,7 @@ export function Demo() {
                 key={k}
                 aria-pressed={homeEventFilter === k}
                 onClick={() => { setHomeEventFilter(k); setShowAllEvents(false); }}
-                className={`min-h-10 cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-9 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   homeEventFilter === k ? "bg-shell text-on-shell" : "border border-line bg-surface text-ink-2 hover:text-ink"
                 }`}
               >
@@ -533,46 +656,38 @@ export function Demo() {
               Nessun evento trovato con questo filtro entro {radiusKm} km.
             </p>
           ) : (
-            <>
-              <ul className="flex flex-col gap-2.5">
-                {(showAllEvents ? homeEvents : homeEvents.slice(0, 6)).map(({ activity: a, distanceKm }) => {
-                  const isToday = Boolean(today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today);
-                  return (
-                    <li key={a.slug} className={`card-elevated relative flex gap-3 rounded-2xl border bg-surface p-3.5 transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] ${isToday ? "border-coral/70" : "border-line"}`}>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-2" style={{ background: CATEGORY_TINT[categoryGroup(a.category)] }} aria-hidden="true">
-                        <CategoryIcon c={a.category} />
+            <ul className="flex flex-col gap-2.5">
+              {(showAllEvents ? homeEvents : homeEvents.slice(0, 6)).map(({ activity: a, distanceKm }) => {
+                const isToday = Boolean(today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today);
+                const timeBadge = a.event?.startTime ?? (isToday ? "Oggi" : new Date(a.event!.date + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" }));
+                const isIndoor = a.setting !== "outdoor";
+                return (
+                  <li key={a.slug} className="card-elevated relative flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99]">
+                    <span className={`num shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold ${isIndoor ? "bg-shell text-white" : "bg-accent text-[#0F172A]"}`}>
+                      {timeBadge}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">
+                        {a.sourceUrl ? (
+                          <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 after:absolute after:inset-0 hover:underline">
+                            {a.title}
+                          </a>
+                        ) : a.title}
+                      </h3>
+                      <p className="mt-0.5 truncate text-xs text-ink-2">
+                        {[a.address || a.zone, distanceKm != null ? km(distanceKm) : null].filter(Boolean).join(" · ")}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-surface-2 px-2 py-0.5 text-[0.7rem] font-semibold text-ink-2">
+                          {a.zone} · {CATEGORY_LABEL[a.category] ?? a.category}
+                        </span>
+                        <span className="num text-[0.7rem] font-semibold text-ink-2">{COST_LABEL[a.costBand]}</span>
                       </div>
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
-                          {isToday && <span className="rounded-full bg-coral px-2 py-0.5 text-white">Oggi</span>}
-                          <span className="num text-coral">{eventWhen(a)}</span>
-                          <span className="text-ink-2">{CATEGORY_LABEL[a.category] ?? a.category}</span>
-                        </div>
-                        <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">
-                          {a.sourceUrl ? (
-                            <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 after:absolute after:inset-0 hover:underline">
-                              {a.title}
-                            </a>
-                          ) : a.title}
-                        </h3>
-                        <p className="num text-xs text-ink-2">
-                          {[distanceKm != null ? km(distanceKm) : null, a.address || a.zone, COST_LABEL[a.costBand]].filter(Boolean).join(" · ")}
-                        </p>
-                        <AgeFit min={a.minAge} max={a.maxAge} ages={ages} colors={kidColor} compact />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {homeEvents.length > 6 && (
-                <button
-                  onClick={() => setShowAllEvents((v) => !v)}
-                  className="self-center rounded-full border border-line bg-surface px-4 py-1.5 text-xs font-semibold text-link transition-colors hover:border-ink-2"
-                >
-                  {showAllEvents ? "Mostra meno" : `Mostra tutti (${homeEvents.length})`}
-                </button>
-              )}
-            </>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 
@@ -771,60 +886,54 @@ function AgeFit({ min, max, ages, colors, compact }: { min: number; max: number;
   );
 }
 
-/** Vibrant block-based hero: today & weekend, weather, and quick action blocks. */
-function WeekendHero({ w, live, from, today, todayCount, eventsNear, radiusKm, onFilter, onExplore }: {
-  w: WeekendWeather | null;
-  live: WeekendWeather | null;
-  from: string;
-  today: string;
-  todayCount: number;
-  eventsNear: number;
-  radiusKm: number;
-  onFilter: (f: "oggi" | "weekend") => void;
-  onExplore: () => void;
+/** Interactive coastal/area Bento mini-map widget plotting the active position and nearby events. */
+function BentoMiniMap({ center, area, events, onOpen }: {
+  center: { lat: number; lng: number; name: string };
+  area: AreaId;
+  events: Activity[];
+  onOpen: () => void;
 }) {
-  const d = (x: string | null, opts: Intl.DateTimeFormatOptions) => (x ? new Date(x + "T12:00:00").toLocaleDateString("it-IT", opts) : "");
-  const todayLabel = today ? d(today, { weekday: "long", day: "numeric", month: "long" }) : "";
-  const sat = w?.saturday ?? null;
-  const sun = w?.sunday ?? null;
-  const sameMonth = sat && sun && sat.slice(5, 7) === sun.slice(5, 7);
-  const satFull = sat && sun
-    ? `Weekend ${d(sat, sameMonth ? { day: "numeric" } : { day: "numeric", month: "long" })}–${d(sun, { day: "numeric", month: "long" })}`
-    : "Questo weekend";
-  let weather = "Cerco il meteo…";
-  let icon = <CloudIcon />;
-  if (w?.source === "fallback") weather = live ? "Meteo n.d. · idee con ogni tempo." : "Cerco il meteo…";
-  else if (w?.rainy) { weather = `Pioggia (${w.rainProbability}%): prima al coperto.`; icon = <RainIcon />; }
-  else if (w) { weather = w.tempMax != null ? `Asciutto, ${w.tempMax}° · si sta fuori` : "Asciutto · si sta fuori"; icon = <SunIcon />; }
+  const areaZones = zonesOf(area).slice(0, 4);
+  const pts = [
+    ...areaZones.map((z) => ({ label: z.replace(" del Tronto", ""), lat: ZONES[z].lat, lng: ZONES[z].lng, isEvent: false })),
+    ...events.filter((e) => e.lat != null && e.lng != null).slice(0, 4).map((e) => ({ label: "", lat: e.lat!, lng: e.lng!, isEvent: true })),
+  ];
+  const project = (lat: number, lng: number) => {
+    const dx = Math.max(-0.22, Math.min(0.22, lng - center.lng));
+    const dy = Math.max(-0.14, Math.min(0.14, lat - center.lat));
+    return { x: 50 + (dx / 0.22) * 36, y: 52 - (dy / 0.14) * 34 };
+  };
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-12 pt-2">
-      {todayLabel && <p className="text-xs font-bold uppercase tracking-wider text-on-shell-2">Oggi · {todayLabel}</p>}
-      <p className="mt-1 font-display text-[1.65rem] font-extrabold leading-[1.12] tracking-tight text-balance">{satFull}</p>
-      <p className="mt-1.5 flex items-center gap-2 text-sm font-medium text-on-shell"><span>{icon}</span>{weather}</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <button
-          onClick={() => onFilter("oggi")}
-          className="flex min-h-11 cursor-pointer flex-col items-start rounded-xl bg-white/15 px-3 py-2 text-left transition-colors hover:bg-white/25"
-        >
-          <span className="num text-base font-extrabold leading-tight">{todayCount}</span>
-          <span className="text-[0.7rem] font-medium text-on-shell-2">Oggi</span>
-        </button>
-        <button
-          onClick={() => onFilter("weekend")}
-          className="flex min-h-11 cursor-pointer flex-col items-start rounded-xl bg-white/15 px-3 py-2 text-left transition-colors hover:bg-white/25"
-        >
-          <span className="num text-base font-extrabold leading-tight">{eventsNear}</span>
-          <span className="text-[0.7rem] font-medium text-on-shell-2">Weekend</span>
-        </button>
-        <button
-          onClick={onExplore}
-          className="flex min-h-11 cursor-pointer flex-col items-start rounded-xl bg-white/15 px-3 py-2 text-left transition-colors hover:bg-white/25"
-        >
-          <span className="truncate text-sm font-extrabold leading-tight">{from}</span>
-          <span className="num text-[0.7rem] font-medium text-on-shell-2">Entro {radiusKm} km</span>
-        </button>
-      </div>
-    </div>
+    <button
+      onClick={onOpen}
+      className="card-elevated relative min-h-32 cursor-pointer overflow-hidden rounded-2xl border border-line bg-[#DCE8D5] p-3 text-left transition-transform active:scale-[0.98]"
+      aria-label={`Apri mappa intorno a ${center.name}`}
+    >
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+        {area === "grottammare" ? (
+          <path d="M58 0 C62 28, 65 65, 68 100 L100 100 L100 0 Z" fill="#C7E0F4" />
+        ) : (
+          <path d="M0 78 Q45 62 100 84 L100 100 L0 100 Z" fill="#C7E0F4" opacity="0.55" />
+        )}
+        <path d="M12 20 Q45 48 64 95" stroke="#FFFFFF" strokeWidth="2.2" fill="none" opacity="0.85" />
+        <path d="M5 62 Q40 50 85 35" stroke="#FFFFFF" strokeWidth="1.5" fill="none" opacity="0.7" />
+        {pts.map((p, i) => {
+          const { x, y } = project(p.lat, p.lng);
+          return (
+            <g key={i}>
+              <circle cx={x} cy={y} r={p.isEvent ? 2.8 : 3.2} fill={p.isEvent ? "#F59E0B" : "#2563EB"} stroke="#FFFFFF" strokeWidth="1.2" />
+            </g>
+          );
+        })}
+        <circle cx={50} cy={52} r={4.5} fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.8" />
+      </svg>
+      <span className="relative inline-block rounded-lg bg-white/95 px-2 py-0.5 text-[0.7rem] font-bold text-[#0F172A] shadow-sm">
+        Mappa locale
+      </span>
+      <span className="relative mt-auto block pt-14 text-[0.72rem] font-extrabold text-[#0F172A] drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
+        {center.name}
+      </span>
+    </button>
   );
 }
 
@@ -921,8 +1030,8 @@ type Tab = "weekend" | "adulti" | "esplora" | "eventi";
 function BottomNav({ tab, onTab, pending }: { tab: Tab; onTab: (t: Tab) => void; pending: number }) {
   const items: { k: Tab; l: string; icon: React.ReactNode }[] = [
     { k: "weekend", l: "Oggi", icon: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></> },
+    { k: "esplora", l: "Mappa", icon: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></> },
     { k: "adulti", l: "Adulti", icon: <><path d="M8 3h8l-1 7a3 3 0 01-6 0z" /><path d="M12 13v7M8 21h8" /></> },
-    { k: "esplora", l: "Esplora", icon: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></> },
     { k: "eventi", l: "Gestisci", icon: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
   ];
   return (
@@ -937,7 +1046,7 @@ function BottomNav({ tab, onTab, pending }: { tab: Tab; onTab: (t: Tab) => void;
               onClick={() => { onTab(it.k); window.scrollTo({ top: 0 }); }}
               className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.72rem] font-semibold transition-colors duration-150 ${on ? "text-shell" : "text-ink-2 hover:text-ink"}`}
             >
-              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 ${on ? "bg-accent-soft" : ""}`}>
+              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 ${on ? "bg-surface-2" : ""}`}>
                 <Svg size={20}>{it.icon}</Svg>
               </span>
               {it.l}
@@ -962,6 +1071,12 @@ function Svg({ children, size = 18 }: { children: React.ReactNode; size?: number
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
   );
 }
+const PinIcon = () => (
+  <Svg><path d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="11" r="2.2" /></Svg>
+);
+const SlidersIcon = () => (
+  <Svg><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="10" cy="18" r="2" fill="currentColor" /></Svg>
+);
 const SunIcon = () => (
   <Svg><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></Svg>
 );
