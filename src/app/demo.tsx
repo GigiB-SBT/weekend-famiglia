@@ -89,6 +89,7 @@ export function Demo() {
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(false);
   const [homeEventFilter, setHomeEventFilter] = useState<"tutti" | "oggi" | "weekend" | "coperto" | "gratis">("tutti");
+  const [showAllEvents, setShowAllEvents] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -123,6 +124,23 @@ export function Demo() {
         const savedAges = loadAges();
         if (savedAges) setAges(savedAges);
         else setEditing(true);
+
+        if (loadAutoGps()) {
+          void currentPosition()
+            .then((pos) => reverseName(pos.lat, pos.lng))
+            .then((place) => {
+              if (!alive) return;
+              setStart(place);
+              saveStart(place);
+              const nearest = ZONE_NAMES.map((z) => ({ z, d: haversineKm(place.lat, place.lng, ZONES[z].lat, ZONES[z].lng) })).sort((a, b) => a.d - b.d)[0];
+              if (nearest && nearest.d <= 60) {
+                setZone(nearest.z);
+                saveZone(nearest.z);
+                if (!loadRadius() && areaOfZone(nearest.z) === "grottammare") setRadiusKm(30);
+              }
+            })
+            .catch(() => { /* keep saved location */ });
+        }
       });
       const d = new Date();
       setToday(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
@@ -327,17 +345,29 @@ export function Demo() {
 
   return (
     <div className="min-h-full pb-24">
-      <header className="bg-shell text-on-shell">
+      <header className="shell-header text-on-shell">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4">
-          <h1 className="font-display text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="font-display truncate text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
+            {tab !== "weekend" && (
+              <button
+                onClick={() => { setTab("weekend"); setEditing(true); }}
+                className="truncate rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-medium text-on-shell-2 transition-colors hover:bg-white/20"
+                title="Cambia località"
+              >
+                {start ? start.name : zone}
+              </button>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={() => void refreshOnline()}
               disabled={sync === "busy"}
               title="Aggiorna eventi"
-              className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-on-shell transition-colors hover:bg-white/20 disabled:opacity-60"
+              className="flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-xs font-medium text-on-shell transition-colors hover:bg-white/20 disabled:opacity-60"
             >
-              {sync === "busy" ? "Aggiorno…" : "↻ Aggiorna"}
+              <span className={sync === "busy" ? "inline-block animate-spin" : ""}>↻</span>
+              <span>{sync === "busy" ? "Aggiorno" : "Aggiorna"}</span>
             </button>
             {tab !== "weekend" && <WeatherBadge w={weather} live={liveWeather} />}
           </div>
@@ -436,7 +466,7 @@ export function Demo() {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label htmlFor="zone" className="flex flex-col gap-1 text-xs text-ink-2">
                 Zona di partenza
-                <select id="zone" value={zone} onChange={(e) => { const z = e.target.value as ZoneName; setZone(z); saveZone(z); chooseStart(null); }} className="field">
+                <select id="zone" value={zone} onChange={(e) => { const z = e.target.value as ZoneName; saveAutoGps(false); setZone(z); saveZone(z); chooseStart(null); }} className="field">
                   {AREA_IDS.map((a) => (
                     <optgroup key={a} label={AREAS[a].label}>
                       {zonesOf(a).map((z) => <option key={z} value={z}>{z}</option>)}
@@ -463,7 +493,7 @@ export function Demo() {
             </h2>
             <span className="num text-xs text-ink-2">entro {radiusKm} km</span>
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtra eventi">
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filtra eventi">
             {(
               [
                 ["tutti", "Tutti"],
@@ -476,8 +506,8 @@ export function Demo() {
               <button
                 key={k}
                 aria-pressed={homeEventFilter === k}
-                onClick={() => setHomeEventFilter(k)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                onClick={() => { setHomeEventFilter(k); setShowAllEvents(false); }}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   homeEventFilter === k ? "bg-shell text-on-shell" : "border border-line bg-surface text-ink-2 hover:text-ink"
                 }`}
               >
@@ -490,31 +520,46 @@ export function Demo() {
               Nessun evento trovato con questo filtro entro {radiusKm} km.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
-              {homeEvents.map(({ activity: a, distanceKm }) => {
-                const isToday = Boolean(today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today);
-                return (
-                  <li key={a.slug} className={`relative flex flex-col gap-1.5 rounded-2xl border bg-surface p-3 transition-transform duration-150 hover:-translate-y-0.5 ${isToday ? "border-coral/70" : "border-line"}`}>
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                      {isToday && <span className="rounded-full bg-coral px-2 py-0.5 text-white">Oggi</span>}
-                      <span className="num text-coral">{eventWhen(a)}</span>
-                      <span className="text-ink-2">· {CATEGORY_LABEL[a.category] ?? a.category}</span>
-                    </div>
-                    <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">
-                      {a.sourceUrl ? (
-                        <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 after:absolute after:inset-0 hover:underline">
-                          {a.title}
-                        </a>
-                      ) : a.title}
-                    </h3>
-                    <p className="num text-xs text-ink-2">
-                      {[distanceKm != null ? km(distanceKm) : null, a.address || a.zone, COST_LABEL[a.costBand]].filter(Boolean).join(" · ")}
-                    </p>
-                    <AgeFit min={a.minAge} max={a.maxAge} ages={ages} colors={kidColor} compact />
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <ul className="flex flex-col gap-2.5">
+                {(showAllEvents ? homeEvents : homeEvents.slice(0, 6)).map(({ activity: a, distanceKm }) => {
+                  const isToday = Boolean(today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today);
+                  return (
+                    <li key={a.slug} className={`card-elevated relative flex gap-3 rounded-2xl border bg-surface p-3.5 transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] ${isToday ? "border-coral/70" : "border-line"}`}>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-2" style={{ background: CATEGORY_TINT[categoryGroup(a.category)] }} aria-hidden="true">
+                        <CategoryIcon c={a.category} />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                          {isToday && <span className="rounded-full bg-coral px-2 py-0.5 text-white">Oggi</span>}
+                          <span className="num text-coral">{eventWhen(a)}</span>
+                          <span className="text-ink-2">· {CATEGORY_LABEL[a.category] ?? a.category}</span>
+                        </div>
+                        <h3 className="font-display text-base font-extrabold leading-snug tracking-tight">
+                          {a.sourceUrl ? (
+                            <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 after:absolute after:inset-0 hover:underline">
+                              {a.title}
+                            </a>
+                          ) : a.title}
+                        </h3>
+                        <p className="num text-xs text-ink-2">
+                          {[distanceKm != null ? km(distanceKm) : null, a.address || a.zone, COST_LABEL[a.costBand]].filter(Boolean).join(" · ")}
+                        </p>
+                        <AgeFit min={a.minAge} max={a.maxAge} ages={ages} colors={kidColor} compact />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {homeEvents.length > 6 && (
+                <button
+                  onClick={() => setShowAllEvents((v) => !v)}
+                  className="self-center rounded-full border border-line bg-surface px-4 py-1.5 text-xs font-semibold text-link transition-colors hover:border-ink-2"
+                >
+                  {showAllEvents ? "Mostra meno" : `Mostra tutti (${homeEvents.length})`}
+                </button>
+              )}
+            </>
           )}
         </section>
 
@@ -627,7 +672,7 @@ function Idea({ s, ages, colors, featured }: { s: ScoredActivity; ages: number[]
 
   if (featured) {
     return (
-      <li className={`relative overflow-hidden rounded-3xl border bg-surface transition-transform duration-200 hover:-translate-y-0.5 ${a.event ? "border-coral/60" : "border-line"}`}>
+      <li className={`card-elevated relative overflow-hidden rounded-3xl border bg-surface transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] ${a.event ? "border-coral/60" : "border-line"}`}>
         {photo && <Visual photo={photo} category={a.category} className="aspect-[16/10] w-full" big />}
         <div className="flex flex-col gap-2 p-4">
           {kind}
@@ -644,7 +689,7 @@ function Idea({ s, ages, colors, featured }: { s: ScoredActivity; ages: number[]
   }
 
   return (
-    <li className={`relative flex gap-3 rounded-2xl border bg-surface p-3 transition-transform duration-200 hover:-translate-y-0.5 ${a.event ? "border-coral/60" : "border-line"}`}>
+    <li className={`card-elevated relative flex gap-3 rounded-2xl border bg-surface p-3.5 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] ${a.event ? "border-coral/60" : "border-line"}`}>
       {photo ? (
         <Visual photo={photo} category={a.category} className="h-24 w-24 shrink-0 rounded-xl" />
       ) : (

@@ -148,3 +148,19 @@ h1, h2, h3 {
 summary::-webkit-details-marker {
   display: none;
 }
+
+.shell-header {
+  background: linear-gradient(180deg, var(--shell) 0%, color-mix(in srgb, var(--shell) 86%, #091b3e) 100%);
+}
+
+.card-elevated {
+  box-shadow: 0 4px 16px -6px rgb(16 34 63 / 0.12), 0 1px 3px rgb(16 34 63 / 0.06);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

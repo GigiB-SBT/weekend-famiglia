@@ -10,6 +10,7 @@ const START_KEY = "wf.home.start.v1";
 const AGES_KEY = "wf.home.ages.v1";
 const ZONE_KEY = "wf.home.zone.v1";
 const RADIUS_KEY = "wf.home.radius.v1";
+const AUTO_GPS_KEY = "wf.home.autogps.v1";
 
 /** Children's ages, kept on the phone (null = never set: show the editor). */
 export function loadAges(): number[] | null {
@@ -43,6 +44,14 @@ export function saveRadius(km: number) {
   durableSet(RADIUS_KEY, String(km));
 }
 
+/** Whether to auto-detect GPS position on app startup (default true). */
+export function loadAutoGps(): boolean {
+  return localGet(AUTO_GPS_KEY) !== "false";
+}
+export function saveAutoGps(on: boolean) {
+  durableSet(AUTO_GPS_KEY, on ? "true" : "false");
+}
+
 /** Saved starting point for the home proposals (null = the chosen zone). */
 export function loadStart(): Place | null {
   try {
@@ -72,7 +81,8 @@ export function StartPicker({ start, zone, onStart }: { start: Place | null; zon
     queueMicrotask(() => setFavs(loadFavourites()));
   }, []);
 
-  function pick(p: Place) {
+  function pick(p: Place, autoGps = false) {
+    saveAutoGps(autoGps);
     recordSearch(loadHistory(), p);
     onStart(p);
     setOpen(false);
@@ -86,7 +96,7 @@ export function StartPicker({ start, zone, onStart }: { start: Place | null; zon
     setError(null);
     try {
       const pos = await currentPosition();
-      pick(await reverseName(pos.lat, pos.lng));
+      pick(await reverseName(pos.lat, pos.lng), true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Posizione non disponibile");
     } finally {
