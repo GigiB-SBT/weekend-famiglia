@@ -1,66 +1,66 @@
 @import "tailwindcss";
 
-/* Brand v2: sky-blue shell, sun-yellow selection, coral accents; one color per child (KID_COLORS). */
+/* Vibrant & Block-based (ui-ux-pro-max): Event orange + map blue on warm cream. */
 :root {
-  --ground: #f4f7ff;
+  --ground: #fff7ed;
   --surface: #ffffff;
-  --surface-2: #e9effb;
-  --ink: #10223f;
-  --ink-2: #4c5d7c;
-  --line: #dbe4f3;
-  --shell: #1d5fd1;
+  --surface-2: #fdf4f0;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --line: #fceae1;
+  --shell: #ea580c;
   --on-shell: #ffffff;
-  --on-shell-2: #cfe0ff;
-  --accent: #ffc93c;
-  --accent-soft: #fff3cf;
-  --ok: #1f7a4a;
+  --on-shell-2: #ffedd5;
+  --accent: #2563eb;
+  --accent-soft: #ffedd5;
+  --ok: #15803d;
   --warn: #c2410c;
-  --rain: #1d5fd1;
-  --link: #1d5fd1;
-  --coral: #ff6b4a;
+  --rain: #2563eb;
+  --link: #2563eb;
+  --coral: #ea580c;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #0b1426;
-    --surface: #13203a;
-    --surface-2: #1b2a48;
-    --ink: #eaf0fb;
-    --ink-2: #a3b3d1;
-    --line: #26385a;
-    --shell: #163f8f;
+    --ground: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --ink: #f8fafc;
+    --ink-2: #cbd5e1;
+    --line: #334155;
+    --shell: #c2410c;
     --on-shell: #ffffff;
-    --on-shell-2: #b9cdf3;
-    --accent: #ffc93c;
-    --accent-soft: #3d3315;
-    --ok: #5cc98a;
-    --warn: #ff9a6b;
-    --rain: #8fb6ff;
-    --link: #8fb6ff;
-    --coral: #ff8a6e;
+    --on-shell-2: #fed7aa;
+    --accent: #60a5fa;
+    --accent-soft: #431407;
+    --ok: #4ade80;
+    --warn: #fb923c;
+    --rain: #60a5fa;
+    --link: #60a5fa;
+    --coral: #fb923c;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --ground: #0b1426;
-  --surface: #13203a;
-  --surface-2: #1b2a48;
-  --ink: #eaf0fb;
-  --ink-2: #a3b3d1;
-  --line: #26385a;
-  --shell: #163f8f;
+  --ground: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #273449;
+  --ink: #f8fafc;
+  --ink-2: #cbd5e1;
+  --line: #334155;
+  --shell: #c2410c;
   --on-shell: #ffffff;
-  --on-shell-2: #b9cdf3;
-  --accent: #ffc93c;
-  --accent-soft: #3d3315;
-  --ok: #5cc98a;
-  --warn: #ff9a6b;
-  --rain: #8fb6ff;
-  --link: #8fb6ff;
-  --coral: #ff8a6e;
+  --on-shell-2: #fed7aa;
+  --accent: #60a5fa;
+  --accent-soft: #431407;
+  --ok: #4ade80;
+  --warn: #fb923c;
+  --rain: #60a5fa;
+  --link: #60a5fa;
+  --coral: #fb923c;
   color-scheme: dark;
 }
 

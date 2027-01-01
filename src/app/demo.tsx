@@ -382,7 +382,17 @@ export function Demo() {
           </div>
         )}
         {tab === "weekend" && (
-          <WeekendHero w={weather} live={liveWeather} from={start ? start.name : zone} eventsNear={eventsNear} radiusKm={radiusKm} />
+          <WeekendHero
+            w={weather}
+            live={liveWeather}
+            from={start ? start.name : zone}
+            today={today}
+            todayCount={homeEvents.filter(({ activity: a }) => today && a.event!.date <= today && (a.event!.endDate ?? a.event!.date) >= today).length}
+            eventsNear={eventsNear}
+            radiusKm={radiusKm}
+            onFilter={(f) => setHomeEventFilter(f)}
+            onExplore={() => setTab("esplora")}
+          />
         )}
       </header>
 
@@ -411,18 +421,22 @@ export function Demo() {
         {!editing ? (
           <button
             onClick={() => setEditing(true)}
-            className="-mt-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left shadow-[0_6px_20px_-12px_rgb(16_34_63/0.35)] transition-colors duration-150 hover:border-ink-2"
+            className="card-elevated -mt-8 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left transition-colors duration-150 hover:border-ink-2 active:scale-[0.99]"
           >
-            <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-2 text-sm font-semibold">
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="flex items-center gap-2 text-sm font-bold">
                 <span className="flex -space-x-1" aria-hidden="true">
                   {ages.map((_, i) => <span key={i} className="h-3 w-3 rounded-full ring-2 ring-surface" style={{ background: kidColor[i] }} />)}
                 </span>
                 {ages.length ? `Figli di ${agesLabel(ages)}` : "Aggiungi i figli"}
               </span>
-              <span className="truncate text-xs text-ink-2">Da {start ? start.name : zone}, entro {radiusKm} km, {BUDGETS.find((b) => b.v === budget)?.l.toLowerCase()}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-2">
+                <span className="font-semibold text-ink">{start ? start.name : zone}</span>
+                <span>· {radiusKm} km</span>
+                <span>· {BUDGETS.find((b) => b.v === budget)?.l.toLowerCase()}</span>
+              </span>
             </span>
-            <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-sm font-semibold text-link">Cambia</span>
+            <span className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-xs font-bold text-white">Cambia</span>
           </button>
         ) : (
         <section className="-mt-10 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[0_6px_20px_-12px_rgb(16_34_63/0.35)]">
@@ -492,7 +506,7 @@ export function Demo() {
             </h2>
             <span className="num text-xs text-ink-2">entro {radiusKm} km</span>
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtra eventi">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtra eventi">
             {(
               [
                 ["tutti", "Tutti"],
@@ -506,7 +520,7 @@ export function Demo() {
                 key={k}
                 aria-pressed={homeEventFilter === k}
                 onClick={() => { setHomeEventFilter(k); setShowAllEvents(false); }}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                className={`min-h-10 cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
                   homeEventFilter === k ? "bg-shell text-on-shell" : "border border-line bg-surface text-ink-2 hover:text-ink"
                 }`}
               >
@@ -645,6 +659,10 @@ export function Demo() {
 function usePhoto(a: ScoredActivity["activity"]): Photo | null {
   const [photo, setPhoto] = useState<Photo | null>(null);
   useEffect(() => {
+    if (a.event) {
+      queueMicrotask(() => setPhoto(null));
+      return;
+    }
     let alive = true;
     const c = cachedPhoto(a.slug);
     if (c !== undefined) queueMicrotask(() => alive && setPhoto(c));
@@ -665,7 +683,7 @@ function Idea({ s, ages, colors, featured }: { s: ScoredActivity; ages: number[]
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink-2">
       <CategoryIcon c={a.category} />
       {CATEGORY_LABEL[a.category] ?? a.category}
-      {a.event && <span className="num rounded-full bg-coral px-2 py-0.5 text-white">Solo questo weekend, {eventWhen(a)}</span>}
+      {a.event && <span className="num rounded-full bg-coral px-2.5 py-0.5 text-white">{eventWhen(a)}</span>}
     </p>
   );
 
@@ -707,7 +725,7 @@ function Idea({ s, ages, colors, featured }: { s: ScoredActivity; ages: number[]
 }
 
 const CATEGORY_TINT: Record<string, string> = {
-  culture: "var(--surface-2)", outdoor: "#dff3e6", animals: "#fff3cf", party: "#ffe4dc", show: "#e3ecff", hands: "#fff3cf",
+  culture: "var(--surface-2)", outdoor: "#dff3e6", animals: "#fff3cf", party: "#ffedd5", show: "#dbeafe", hands: "#fff3cf",
 };
 
 /** The activity's real photograph, or a tinted tile with its category glyph while none is known. */
@@ -753,28 +771,59 @@ function AgeFit({ min, max, ages, colors, compact }: { min: number; max: number;
   );
 }
 
-/** The weekend at a glance: dates, weather in words, where you start from. */
-function WeekendHero({ w, live, from, eventsNear, radiusKm }: { w: WeekendWeather | null; live: WeekendWeather | null; from: string; eventsNear: number; radiusKm: number }) {
+/** Vibrant block-based hero: today & weekend, weather, and quick action blocks. */
+function WeekendHero({ w, live, from, today, todayCount, eventsNear, radiusKm, onFilter, onExplore }: {
+  w: WeekendWeather | null;
+  live: WeekendWeather | null;
+  from: string;
+  today: string;
+  todayCount: number;
+  eventsNear: number;
+  radiusKm: number;
+  onFilter: (f: "oggi" | "weekend") => void;
+  onExplore: () => void;
+}) {
   const d = (x: string | null, opts: Intl.DateTimeFormatOptions) => (x ? new Date(x + "T12:00:00").toLocaleDateString("it-IT", opts) : "");
+  const todayLabel = today ? d(today, { weekday: "long", day: "numeric", month: "long" }) : "";
   const sat = w?.saturday ?? null;
   const sun = w?.sunday ?? null;
   const sameMonth = sat && sun && sat.slice(5, 7) === sun.slice(5, 7);
   const satFull = sat && sun
-    ? `Sabato ${d(sat, sameMonth ? { day: "numeric" } : { day: "numeric", month: "long" })} e domenica ${d(sun, { day: "numeric", month: "long" })}`
-    : "Il prossimo weekend";
+    ? `Weekend ${d(sat, sameMonth ? { day: "numeric" } : { day: "numeric", month: "long" })}–${d(sun, { day: "numeric", month: "long" })}`
+    : "Questo weekend";
   let weather = "Cerco il meteo…";
   let icon = <CloudIcon />;
-  if (w?.source === "fallback") weather = live ? "Meteo non disponibile: idee buone con ogni tempo." : "Cerco il meteo…";
-  else if (w?.rainy) { weather = `Pioggia probabile (${w.rainProbability}%): prima le idee al coperto.`; icon = <RainIcon />; }
-  else if (w) { weather = w.tempMax != null ? `Asciutto, fino a ${w.tempMax}°. Si può stare fuori.` : "Asciutto. Si può stare fuori."; icon = <SunIcon />; }
+  if (w?.source === "fallback") weather = live ? "Meteo n.d. · idee con ogni tempo." : "Cerco il meteo…";
+  else if (w?.rainy) { weather = `Pioggia (${w.rainProbability}%): prima al coperto.`; icon = <RainIcon />; }
+  else if (w) { weather = w.tempMax != null ? `Asciutto, ${w.tempMax}° · si sta fuori` : "Asciutto · si sta fuori"; icon = <SunIcon />; }
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-14 pt-3">
-      <p className="font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-tight text-balance">{satFull}</p>
-      <p className="mt-2 flex items-start gap-2 text-sm text-on-shell"><span className="mt-0.5">{icon}</span>{weather}</p>
-      <p className="mt-1 text-sm text-on-shell-2">
-        Partenza da {from}, entro {radiusKm} km.
-        {eventsNear > 0 && <> <span className="font-semibold text-accent">{eventsNear} {eventsNear === 1 ? "evento" : "eventi"}</span> solo per questo weekend.</>}
-      </p>
+    <div className="mx-auto max-w-2xl px-4 pb-12 pt-2">
+      {todayLabel && <p className="text-xs font-bold uppercase tracking-wider text-on-shell-2">Oggi · {todayLabel}</p>}
+      <p className="mt-1 font-display text-[1.65rem] font-extrabold leading-[1.12] tracking-tight text-balance">{satFull}</p>
+      <p className="mt-1.5 flex items-center gap-2 text-sm font-medium text-on-shell"><span>{icon}</span>{weather}</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <button
+          onClick={() => onFilter("oggi")}
+          className="flex min-h-11 cursor-pointer flex-col items-start rounded-xl bg-white/15 px-3 py-2 text-left transition-colors hover:bg-white/25"
+        >
+          <span className="num text-base font-extrabold leading-tight">{todayCount}</span>
+          <span className="text-[0.7rem] font-medium text-on-shell-2">Oggi</span>
+        </button>
+        <button
+          onClick={() => onFilter("weekend")}
+          className="flex min-h-11 cursor-pointer flex-col items-start rounded-xl bg-white/15 px-3 py-2 text-left transition-colors hover:bg-white/25"
+        >
+          <span className="num text-base font-extrabold leading-tight">{eventsNear}</span>
+          <span className="text-[0.7rem] font-medium text-on-shell-2">Weekend</span>
+        </button>
+        <button
+          onClick={onExplore}
+          className="flex min-h-11 cursor-pointer flex-col items-start rounded-xl bg-white/15 px-3 py-2 text-left transition-colors hover:bg-white/25"
+        >
+          <span className="truncate text-sm font-extrabold leading-tight">{from}</span>
+          <span className="num text-[0.7rem] font-medium text-on-shell-2">Entro {radiusKm} km</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -871,10 +920,10 @@ type Tab = "weekend" | "adulti" | "esplora" | "eventi";
 /** App-style tab bar at the bottom, within thumb reach. */
 function BottomNav({ tab, onTab, pending }: { tab: Tab; onTab: (t: Tab) => void; pending: number }) {
   const items: { k: Tab; l: string; icon: React.ReactNode }[] = [
-    { k: "weekend", l: "Famiglia", icon: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></> },
+    { k: "weekend", l: "Oggi", icon: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></> },
     { k: "adulti", l: "Adulti", icon: <><path d="M8 3h8l-1 7a3 3 0 01-6 0z" /><path d="M12 13v7M8 21h8" /></> },
     { k: "esplora", l: "Esplora", icon: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></> },
-    { k: "eventi", l: "Eventi", icon: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
+    { k: "eventi", l: "Gestisci", icon: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
   ];
   return (
     <nav aria-label="Sezioni" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
