@@ -373,31 +373,37 @@ export function Demo() {
   return (
     <div className="min-h-full pb-24">
       {tab !== "weekend" && (
-        <header className="shell-header text-on-shell">
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4">
-            <h1 className="font-display whitespace-nowrap text-lg font-extrabold tracking-tight">Weekend in Famiglia</h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                onClick={() => void refreshOnline()}
-                disabled={sync === "busy"}
-                title="Aggiorna eventi"
-                className="flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-on-shell transition-colors hover:bg-white/25 disabled:opacity-60"
-              >
-                <span className={sync === "busy" ? "inline-block animate-spin" : ""}>↻</span>
-                <span>{sync === "busy" ? "Aggiorno" : "Aggiorna"}</span>
-              </button>
-              <WeatherBadge w={weather} live={liveWeather} />
-            </div>
-          </div>
-          <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 pb-3 pt-1.5">
+        <header className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-4">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => { setTab("weekend"); setEditing(true); }}
-              className="cursor-pointer rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-on-shell-2 transition-colors hover:bg-white/25"
+              className="card-elevated flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2 text-left transition-colors hover:border-ink-2"
               title="Cambia località"
             >
-              {start ? start.name : zone} · entro {radiusKm} km
+              <span className="text-shell"><PinIcon /></span>
+              <span className="truncate text-sm font-semibold text-ink">
+                {start ? `${start.name}${loadAutoGps() ? " (GPS)" : ""}` : zone} · {radiusKm} km
+              </span>
             </button>
+            <button
+              onClick={() => void refreshOnline()}
+              disabled={sync === "busy"}
+              aria-label="Aggiorna eventi"
+              title="Aggiorna eventi"
+              className="card-elevated flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-line bg-surface text-shell transition-colors hover:border-ink-2 disabled:opacity-60"
+            >
+              <span className={sync === "busy" ? "inline-block animate-spin" : ""}>↻</span>
+            </button>
+            <div className="card-elevated flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-surface px-3 text-xs font-bold text-ink">
+              <span className="text-accent">{weather?.rainy ? <RainIcon /> : weather ? <SunIcon /> : <CloudIcon />}</span>
+              <span className="num">
+                {weather?.tempMax != null ? `${weather.tempMax}°` : weather?.rainy ? `${weather.rainProbability}%` : "…"}
+              </span>
+            </div>
           </div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">
+            {tab === "esplora" ? "Mappa & Esplora" : tab === "adulti" ? "Per voi Adulti" : "Gestisci Eventi"}
+          </h1>
         </header>
       )}
 
@@ -901,12 +907,12 @@ function BentoMiniMap({ center, area, events, onOpen }: {
   const project = (lat: number, lng: number) => {
     const dx = Math.max(-0.22, Math.min(0.22, lng - center.lng));
     const dy = Math.max(-0.14, Math.min(0.14, lat - center.lat));
-    return { x: 50 + (dx / 0.22) * 36, y: 52 - (dy / 0.14) * 34 };
+    return { x: 50 + (dx / 0.22) * 34, y: 50 - (dy / 0.14) * 20 };
   };
   return (
     <button
       onClick={onOpen}
-      className="card-elevated relative min-h-32 cursor-pointer overflow-hidden rounded-2xl border border-line bg-[#DCE8D5] p-3 text-left transition-transform active:scale-[0.98]"
+      className="card-elevated relative flex min-h-32 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-line bg-[#DCE8D5] p-3 text-left transition-transform active:scale-[0.98]"
       aria-label={`Apri mappa intorno a ${center.name}`}
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
@@ -925,12 +931,12 @@ function BentoMiniMap({ center, area, events, onOpen }: {
             </g>
           );
         })}
-        <circle cx={50} cy={52} r={4.5} fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.8" />
+        <circle cx={50} cy={50} r={4.5} fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.8" />
       </svg>
-      <span className="relative inline-block rounded-lg bg-white/95 px-2 py-0.5 text-[0.7rem] font-bold text-[#0F172A] shadow-sm">
+      <span className="relative self-start rounded-lg bg-white/95 px-2 py-0.5 text-[0.7rem] font-bold text-[#0F172A] shadow-sm">
         Mappa locale
       </span>
-      <span className="relative mt-auto block pt-14 text-[0.72rem] font-extrabold text-[#0F172A] drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
+      <span className="relative self-start rounded-lg bg-white/95 px-2 py-0.5 text-[0.72rem] font-extrabold text-[#0F172A] shadow-sm">
         {center.name}
       </span>
     </button>

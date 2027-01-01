@@ -128,12 +128,28 @@ export function AdultsPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="card-elevated flex flex-col justify-between rounded-2xl bg-shell p-3.5 text-on-shell">
+          <p className="num font-display text-3xl font-extrabold leading-none">{list.length}</p>
+          <div className="mt-2">
+            <p className="text-sm font-extrabold leading-tight">Eventi trovati</p>
+            <p className="truncate text-xs text-on-shell-2">{AREAS[area].label}</p>
+          </div>
+        </div>
+        <div className="card-elevated flex flex-col justify-between rounded-2xl bg-accent p-3.5 text-[#0F172A]">
+          <p className="num font-display text-3xl font-extrabold leading-none">{seasonalHere.length}</p>
+          <div className="mt-2">
+            <p className="text-sm font-extrabold leading-tight">Di stagione</p>
+            <p className="num text-xs font-bold">{saved.length} {saved.length === 1 ? "salvato" : "salvati"}</p>
+          </div>
+        </div>
+      </div>
+
+      <section className="card-elevated flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-lg font-extrabold">Per voi adulti</h2>
+          <h2 className="font-display text-base font-extrabold">Filtra proposte</h2>
           <span className="text-xs text-ink-2">
-            {AREAS[area].label}
-            {updatedAt ? `, eventi aggiornati ${new Date(updatedAt).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}` : ""}
+            {updatedAt ? `aggiornati ${new Date(updatedAt).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}` : AREAS[area].label}
           </span>
         </div>
         <div role="group" aria-label="Tipo" className="flex flex-wrap gap-1.5">
@@ -144,8 +160,8 @@ export function AdultsPanel({
                 key={k.id}
                 aria-pressed={on}
                 onClick={() => toggleKind(k.id)}
-                className={`rounded-full border px-3 py-1.5 text-sm transition-colors duration-150 ${
-                  on ? "border-shell bg-shell font-semibold text-on-shell" : "border-line hover:border-ink-2"
+                className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-150 ${
+                  on ? "border-shell bg-shell text-on-shell" : "border-line bg-ground text-ink-2 hover:border-ink-2 hover:text-ink"
                 }`}
               >
                 {k.label}
@@ -160,7 +176,7 @@ export function AdultsPanel({
                 key={v}
                 aria-pressed={when === v}
                 onClick={() => setWhen(v)}
-                className={`rounded-lg px-3 py-1.5 text-sm ${when === v ? "bg-surface font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-ink-2"}`}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold ${when === v ? "bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-ink-2"}`}
               >
                 {l}
               </button>
@@ -182,7 +198,7 @@ export function AdultsPanel({
             </label>
           )}
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-xs font-semibold text-ink">
           <input id="ad-saved" type="checkbox" checked={onlySaved} onChange={(e) => setOnlySaved(e.target.checked)} />
           Solo i salvati <span className="num text-ink-2">({saved.length})</span>
         </label>
@@ -190,11 +206,11 @@ export function AdultsPanel({
 
       {seasonalHere.length > 0 && !onlySaved && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-extrabold">Di stagione</h3>
-          <ul className="flex flex-col gap-2">
+          <h3 className="font-display text-base font-extrabold">Di stagione</h3>
+          <ul className="flex flex-col gap-2.5">
             {seasonalHere.map((a) => (
-              <li key={a.slug} className="rounded-2xl border border-line bg-surface p-3">
-                <p className="font-semibold leading-snug">
+              <li key={a.slug} className="card-elevated rounded-2xl border border-line bg-surface p-3.5">
+                <p className="font-display font-bold leading-snug text-ink">
                   {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">{a.title}</a> : a.title}
                 </p>
                 <p className="text-xs text-ink-2">{a.address}</p>

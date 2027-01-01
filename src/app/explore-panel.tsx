@@ -146,48 +146,51 @@ export function ExplorePanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-lg font-extrabold">Esplora ovunque</h2>
+      <section className="card-elevated flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-extrabold">Esplora ovunque</h2>
+          <button onClick={useGps} disabled={busy !== null} className="flex cursor-pointer items-center gap-1.5 rounded-full bg-shell px-3.5 py-1.5 text-xs font-bold text-on-shell transition-colors disabled:opacity-50">
+            <Pin /> {busy === "gps" ? "Cerco…" : "Vicino a me"}
+          </button>
+        </div>
 
         {favs.length > 0 && (
           <div className="flex flex-wrap gap-1.5" aria-label="Località preferite">
             {favs.map((f) => (
-              <button key={placeKey(f)} onClick={() => choose(f)} className="flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 text-sm font-semibold">
+              <button key={placeKey(f)} onClick={() => choose(f)} className="flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-bold text-ink">
                 <Star filled /> {f.name}
               </button>
             ))}
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          <button onClick={useGps} disabled={busy !== null} className="flex items-center gap-1.5 rounded-full bg-shell px-4 py-2 text-sm font-semibold text-on-shell disabled:opacity-50">
-            <Pin /> {busy === "gps" ? "Cerco la posizione…" : "Vicino a me"}
+        <form
+          className="flex min-w-0 gap-2"
+          onSubmit={(e) => { e.preventDefault(); if (query.trim()) void doSearch(); }}
+        >
+          <input
+            id="ex-query"
+            aria-label="Località"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Città o paese, es. Riccione"
+            className="field min-w-0 flex-1"
+            style={{ backgroundImage: "none", paddingRight: "0.7rem" }}
+          />
+          <button type="submit" disabled={!query.trim() || busy !== null} className="shrink-0 cursor-pointer rounded-xl bg-shell px-4 text-sm font-bold text-on-shell disabled:opacity-40">
+            {busy === "search" ? "…" : "Cerca"}
           </button>
-          <form
-            className="flex min-w-0 flex-1 gap-2"
-            onSubmit={(e) => { e.preventDefault(); if (query.trim()) void doSearch(); }}
-          >
-            <input
-              id="ex-query"
-              aria-label="Località"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Città o paese, es. Riccione"
-              className="field min-w-0 flex-1"
-              style={{ backgroundImage: "none", paddingRight: "0.7rem" }}
-            />
-            <button type="submit" disabled={!query.trim() || busy !== null} className="rounded-full border border-line px-3 text-sm disabled:opacity-40">
-              {busy === "search" ? "…" : "Cerca"}
-            </button>
-          </form>
-        </div>
+        </form>
 
         {results.length > 0 && (
           <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
             {results.map((r) => (
               <li key={placeKey(r)}>
                 <button onClick={() => choose(r)} className="w-full px-3 py-2 text-left text-sm hover:bg-surface-2">
-                  <span className="font-semibold">{r.name}</span> <span className="text-ink-2">{r.detail}</span>
+                  <span className="font-semibold">{r.name}</span>{" "}
+                  {r.detail && r.detail.toLowerCase() !== r.name.toLowerCase() && (
+                    <span className="text-ink-2">{r.detail}</span>
+                  )}
                 </button>
               </li>
             ))}
@@ -206,31 +209,46 @@ export function ExplorePanel({
             ))}
           </div>
         )}
-
-        {place && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-            <p className="min-w-0">
-              <span className="font-extrabold">{place.name}</span> <span className="text-sm text-ink-2">{place.detail}</span>
-              {weather && weather.source === "open-meteo" && (
-                <span className="num block text-xs text-ink-2">
-                  Weekend: {weather.rainy ? `pioggia ${weather.rainProbability}%` : `asciutto${weather.tempMax != null ? `, max ${weather.tempMax}°` : ""}`}
-                </span>
-              )}
-            </p>
-            <button
-              onClick={() => toggleFav(place)}
-              aria-pressed={isFav}
-              className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm ${isFav ? "border-accent bg-accent font-semibold" : "border-line"}`}
-            >
-              <Star filled={isFav} /> {isFav ? "Preferito" : "Salva"}
-            </button>
-          </div>
-        )}
         {error && <p className="text-sm text-warn">{error}</p>}
       </section>
 
       {place && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="card-elevated flex flex-col justify-between rounded-2xl bg-shell p-3.5 text-on-shell">
+            <p className="text-xs font-semibold text-on-shell-2">Località attiva</p>
+            <div className="mt-1">
+              <p className="font-display text-lg font-extrabold leading-tight">{place.name}</p>
+              {place.detail && place.detail.toLowerCase() !== place.name.toLowerCase() && (
+                <p className="truncate text-xs text-on-shell-2">{place.detail}</p>
+              )}
+            </div>
+            {weather && weather.source === "open-meteo" && (
+              <p className="num mt-2 text-xs font-semibold text-on-shell-2">
+                {weather.rainy ? `Pioggia ${weather.rainProbability}%` : `Asciutto${weather.tempMax != null ? `, ${weather.tempMax}°` : ""}`}
+              </p>
+            )}
+          </div>
+          <div className="card-elevated flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="num font-display text-2xl font-extrabold leading-none text-ink">{ours.length}</p>
+                <p className="mt-1 text-xs font-bold text-ink">In elenco</p>
+              </div>
+              <button
+                onClick={() => toggleFav(place)}
+                aria-pressed={isFav}
+                className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${isFav ? "bg-accent text-[#0F172A]" : "bg-surface-2 text-ink"}`}
+              >
+                <Star filled={isFav} /> {isFav ? "Salvata" : "Salva"}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-ink-2">Entro {radius} km · {mode === "famiglia" ? "Famiglia" : "Adulti"}</p>
+          </div>
+        </div>
+      )}
+
+      {place && (
+        <section className="card-elevated flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
           <div className="flex flex-wrap items-end gap-2">
             <div role="group" aria-label="Per chi" className="flex gap-1 rounded-xl bg-surface-2 p-1">
               {(["famiglia", "adulti"] as Mode[]).map((m) => (

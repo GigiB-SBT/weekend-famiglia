@@ -298,26 +298,43 @@ export function EventsPanel({
           </button>
         </section>
       ) : (
-        <button onClick={() => setForm(emptyForm(today, area))} className="rounded-2xl border-2 border-dashed border-shell/40 bg-surface px-4 py-4 text-left transition-colors duration-150 hover:border-shell">
-          <span className="block font-display text-lg font-extrabold text-link">+ Aggiungi evento</span>
-          <span className="block text-sm text-ink-2">Feste di parrocchia, volantini, messaggi WhatsApp: incolla il testo e lo compilo io.</span>
-        </button>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setForm(emptyForm(today, area))}
+            className="card-elevated flex min-h-28 cursor-pointer flex-col justify-between rounded-2xl bg-shell p-3.5 text-left text-on-shell transition-transform active:scale-[0.98]"
+          >
+            <span className="font-display text-2xl font-extrabold leading-none">+</span>
+            <div>
+              <p className="text-sm font-extrabold leading-tight">Aggiungi evento</p>
+              <p className="text-xs text-on-shell-2">Volantini o WhatsApp</p>
+            </div>
+          </button>
+          <div className="card-elevated flex min-h-28 flex-col justify-between rounded-2xl bg-accent p-3.5 text-[#0F172A]">
+            <p className="num font-display text-3xl font-extrabold leading-none">{pending.length}</p>
+            <div>
+              <p className="text-sm font-extrabold leading-tight">Da approvare</p>
+              <p className="num text-xs font-bold">{upcoming.length} in programma</p>
+            </div>
+          </div>
+        </div>
       )}
 
-      <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+      <section className="card-elevated flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm">
-            <span className="font-semibold">Eventi online</span>{" "}
-            <span className="text-ink-2">{updatedLabel ? `aggiornati ${updatedLabel}` : "non ancora letti"}</span>
+            <span className="font-display font-extrabold">Eventi online</span>{" "}
+            <span className="text-xs text-ink-2">{updatedLabel ? `aggiornati ${updatedLabel}` : "non ancora letti"}</span>
           </p>
-          <button onClick={onSync} disabled={sync === "busy"} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">
-            {sync === "busy" ? "Aggiorno…" : "Aggiorna ora"}
-          </button>
-          {!importOpen && (
-            <button onClick={() => { setImportOpen(true); setImportNote(null); }} className="rounded-full bg-shell px-3 py-1.5 text-sm font-semibold text-on-shell">
-              Importa eventi dalla mail
+          <div className="flex flex-wrap gap-2">
+            <button onClick={onSync} disabled={sync === "busy"} className="cursor-pointer rounded-full border border-line bg-ground px-3 py-1.5 text-xs font-bold text-ink disabled:opacity-50">
+              {sync === "busy" ? "Aggiorno…" : "Aggiorna ora"}
             </button>
-          )}
+            {!importOpen && (
+              <button onClick={() => { setImportOpen(true); setImportNote(null); }} className="cursor-pointer rounded-full bg-shell px-3 py-1.5 text-xs font-bold text-on-shell">
+                Importa da mail
+              </button>
+            )}
+          </div>
         </div>
         {importOpen && (
           <div className="flex flex-col gap-2">
