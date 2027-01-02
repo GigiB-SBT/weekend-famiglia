@@ -1,5 +1,52 @@
 [
   {
+    "slug": "cinema-palariviera-angry-birds-3-2027-01-02",
+    "title": "Cinema PalaRiviera: Angry Birds 3 - Terremoto in famiglia",
+    "description": "Film di animazione per bambini e famiglie in programmazione al Cinema PalaRiviera di San Benedetto del Tronto (spettacoli 15:30 e 17:20).",
+    "zone": "San Benedetto del Tronto",
+    "address": "Cinema PalaRiviera, Piazzale Aldo Moro 1, San Benedetto del Tronto",
+    "lat": 42.9465,
+    "lng": 13.8842,
+    "minAge": 4,
+    "maxAge": 14,
+    "setting": "indoor",
+    "costBand": "low",
+    "category": "spettacolo",
+    "bookingRequired": false,
+    "sourceUrl": "https://palariviera.18tickets.it/",
+    "audience": "famiglie",
+    "status": "candidate",
+    "event": {
+      "date": "2027-01-02",
+      "endDate": "2027-01-03",
+      "startTime": "15:30",
+      "organizer": "Cinema PalaRiviera"
+    }
+  },
+  {
+    "slug": "colibri-musicanti-di-brema-offida-2027-01-02",
+    "title": "Colibrì Festival: I Musicanti di Brema",
+    "description": "Spettacolo gratuito per bambini e famiglie tratto dalla fiaba dei fratelli Grimm con Kosmocomico Teatro al Teatro Serpente Aureo.",
+    "zone": "Offida",
+    "address": "Teatro Serpente Aureo, Piazza del Popolo 12, Offida",
+    "lat": 42.9362,
+    "lng": 13.6924,
+    "minAge": 4,
+    "maxAge": 14,
+    "setting": "indoor",
+    "costBand": "free",
+    "category": "spettacolo",
+    "bookingRequired": false,
+    "sourceUrl": "https://www.comune.offida.ap.it/it/eventi/colibri-festival-i-musicanti-di-brema",
+    "audience": "famiglie",
+    "status": "candidate",
+    "event": {
+      "date": "2027-01-02",
+      "startTime": "17:15",
+      "organizer": "Comune di Offida / AMAT"
+    }
+  },
+  {
     "slug": "loc-2026-12-20-appennino-bolognese-varie-befana-in-musica-06-gennaio-2027-a",
     "title": "Befana in musica 06 Gennaio 2027 Alto Reno Terme Natale",
     "category": "festa",

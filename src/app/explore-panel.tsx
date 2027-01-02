@@ -26,6 +26,7 @@ export function ExplorePanel({
   events,
   adults,
   defaultPlace = null,
+  onChoosePlace,
 }: {
   /** Evergreen activities (all areas). */
   catalogue: Activity[];
@@ -35,6 +36,8 @@ export function ExplorePanel({
   adults: Activity[];
   /** Active starting place from Home. */
   defaultPlace?: Place | null;
+  /** Persist chosen place across the app. */
+  onChoosePlace?: (p: Place, fromGps?: boolean) => void;
 }) {
   const [place, setPlace] = useState<Place | null>(defaultPlace);
   const [query, setQuery] = useState("");
@@ -65,13 +68,14 @@ export function ExplorePanel({
 
   const kindsForMode = PLACE_KINDS.filter((k) => k.mode === mode || k.mode === "tutti");
 
-  function choose(p: Place) {
+  function choose(p: Place, fromGps = false) {
     setPlace(p);
     setResults([]);
     setQuery("");
     setOsm(null);
     setError(null);
     setHistory((h) => recordSearch(h, p));
+    onChoosePlace?.(p, fromGps);
   }
 
   async function useGps() {
@@ -79,7 +83,7 @@ export function ExplorePanel({
     setError(null);
     try {
       const pos = await currentPosition();
-      choose(await reverseName(pos.lat, pos.lng));
+      choose(await reverseName(pos.lat, pos.lng), true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Posizione non disponibile");
     } finally {

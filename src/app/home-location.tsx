@@ -127,7 +127,7 @@ export function StartPicker({ start, zone, onStart }: { start: Place | null; zon
     <div className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">Da dove partite</h2>
       <div className="flex flex-wrap gap-1.5">
-        <button className={chip(!start)} aria-pressed={!start} onClick={() => onStart(null)}>{zone}</button>
+        <button className={chip(!start)} aria-pressed={!start} onClick={() => { saveAutoGps(false); onStart(null); }}>{zone}</button>
         <button className={chip(false)} onClick={gps} disabled={busy !== null}>
           <Pin /> {busy === "gps" ? "Cerco…" : "Vicino a me"}
         </button>
